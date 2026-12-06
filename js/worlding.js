@@ -11,11 +11,11 @@
  *   Renderer    draws a state into an offscreen canvas (Canvas 2D)
  *   Transition  cut / dissolve / through-ground between states, holds, pause
  *   Interface   Enter, New state, Pause, Full screen, Info, Exit, language
- * No network access other than this site's own files. No generative AI.
+ * Artwork data comes from this site's own files. Typeface files may load from Google Fonts. No generative AI.
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.1.1';
+  var ALGORITHM_VERSION = '0.1.2';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -324,7 +324,7 @@
   function drawPoem(ctx, s, U) {
     var p = s.poem, box = s.poemBox, fs = Math.round(clamp(s.poemSize * U, 14, 28));
     var ink = s.groundLight ? 'rgba(32,33,31,0.9)' : 'rgba(232,238,232,0.92)';
-    ctx.font = fs + 'px ' + (p.ja ? '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif' : 'Georgia,"Times New Roman",serif');
+    ctx.font = '300 ' + fs + 'px "Roboto Condensed","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
     ctx.fillStyle = ink; ctx.textBaseline = 'top';
     ctx.shadowColor = s.groundLight ? 'rgba(236,232,220,0.85)' : 'rgba(16,23,19,0.85)'; ctx.shadowBlur = fs * 0.6;
     var lh = fs * s.poemLineH;
@@ -477,6 +477,13 @@
       statusEl.textContent = t.loading;
       sizeCanvas(); ctx.fillStyle = '#141B29'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       loadLibrary().then(function () {
+        if (!document.fonts || !document.fonts.load) return;
+        var poemText = LIB.poems.map(function(p) { return p.text || JSON.stringify(p); }).join(' ');
+        return Promise.race([Promise.all([
+          document.fonts.load('300 24px "Roboto Condensed"', poemText),
+          document.fonts.load('300 24px "Noto Sans JP"', poemText)
+        ]).catch(function () {}), new Promise(function(resolve) { setTimeout(resolve, 3500); })]);
+      }).then(function () {
         statusEl.textContent = LIB.assets.length ? '' : t.failed;
         if (!LIB.poems.length) throw new Error('no poems');
         paused = false;

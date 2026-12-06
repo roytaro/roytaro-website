@@ -1,5 +1,7 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400&family=Roboto+Condensed:ital,wght@0,300;0,400;1,300;1,400&display=swap");
+
 /* Roy Taro — official archive
-   Quiet, editorial, work first. No web fonts: OS fonts only (see DESIGN.md). */
+   Quiet, editorial, work first. Light condensed sans-serif typography. */
 
 :root {
   --bg: #FFFFFF;
@@ -9,8 +11,8 @@
   --rule: #DADCD6;
   --jade: #1F6455;       /* adjusted from #236B50 toward the teal-greens sampled from Jade Sun / Cosmo Egg */
   --w-bg: #141B29;
-  --sans: "Helvetica Neue", Helvetica, Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
-  --serif: Georgia, "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --sans: "Roboto Condensed", "Noto Sans JP", "Helvetica Neue", "Hiragino Sans", "Yu Gothic", Arial, sans-serif;
+  --serif: var(--sans);
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
   --col-gap: clamp(1rem, 2.4vw, 2.25rem);
   --max: 1440px;
@@ -20,7 +22,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font-family: var(--sans); font-size: 16px; line-height: 1.6;
+  font-family: var(--sans); font-weight: 300; font-size: 16px; line-height: 1.6;
   font-feature-settings: "palt" 0;
 }
 html[lang="ja"] body { line-height: 1.9; }
@@ -28,7 +30,7 @@ img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 a:hover { color: var(--jade); }
 :focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
-h1, h2, h3 { font-weight: 400; margin: 0; }
+h1, h2, h3 { font-weight: 300; margin: 0; }
 p { margin: 0 0 1em; }
 .muted { color: var(--muted); }
 .small { font-size: 0.875rem; }
@@ -254,3 +256,7 @@ html[lang="ja"] .statement { line-height: 2.05; }
 .hirono-video { aspect-ratio: 16/9; max-width: 52rem; }
 .hirono-video iframe { border: 0; width: 100%; height: 100%; }
 @media(max-width:760px) { .hirono-media { grid-template-columns: 1fr; gap: 1.5rem; } }
+
+/* Bilingual typography */
+.about-name .name-reading { font-size: 0.5em; font-weight: 300; margin-left: .35em; }
+strong, b { font-weight: 400; }
