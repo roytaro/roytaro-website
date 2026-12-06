@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.1.3';
+  var ALGORITHM_VERSION = '0.1.4';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -26,23 +26,23 @@
     en: { skip: 'Skip to content', langSwitch: 'JP', enter: 'Enter', back: 'Return to the archive', newState: 'New state',
       pause: 'Pause', resume: 'Resume', play: 'Play', fullscreen: 'Full screen', exitFull: 'Exit full screen', info: 'Info', exit: 'Exit',
       copy: 'Copy link to this state', copied: 'Copied.', loading: 'Gathering materials…',
-      failed: 'The painting fragments could not be loaded. The poems and light remain.',
+      failed: 'The visual materials could not be loaded. The poems and light remain.',
       nocanvas: 'This browser cannot draw Worlding. The paintings and poems can be seen in Works and Poetry.',
-      intro1: "A self-generating project. Fragments of Roy Taro's paintings and lines from his poems meet anew under shifting light, so a different image appears with every visit.",
-      intro2: "Every image is taken from an existing painting, and every word is the artist's own. A program pairs image and word, moment by moment.",
+      intro1: "A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.",
+      intro2: "Every image comes from an existing painting or drawing, and every word is the artist's own. A program pairs image and word, moment by moment.",
       intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
       note: "Composition depends on the window's proportions; the same seed and state reproduce the same arrangement at the same proportions.",
-      seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Painting fragments',
+      seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
       poem: 'Poem', mode: 'Rhythm', none: '—', undated: 'undated',
       modes: { dense: 'dense', sparse: 'sparse', silence: 'silence' },
-      describe: function (s) { return 'World state ' + (s.index + 1) + '. Light: ' + s.light.label_en + '. ' + s.elements.length + ' painting fragments' + (s.sun ? ', the Jade Sun is present' : '') + '. Poem: ' + s.poem.lines.join(' / '); } },
+      describe: function (s) { return 'World state ' + (s.index + 1) + '. Light: ' + s.light.label_en + '. ' + s.elements.length + ' visual fragments' + (s.sun ? ', the Jade Sun is present' : '') + '. Poem: ' + s.poem.lines.join(' / '); } },
     ja: { skip: '本文へ移動', langSwitch: 'EN', enter: 'Enter', back: 'アーカイブへ戻る', newState: '次へ',
       pause: '一時停止', resume: '再開', play: '再生', fullscreen: '全画面', exitFull: '全画面を終了', info: '情報', exit: '退出',
       copy: 'この状態へのリンクをコピー', copied: 'コピーしました。', loading: '素材を集めています…',
-      failed: '絵画の断片を読み込めませんでした。詩と光のみで続けます。',
+      failed: '絵画・ドローイングの断片を読み込めませんでした。詩と光のみで続けます。',
       nocanvas: 'このブラウザではWorldingを表示できません。作品と詩は「作品」「詩」のページでご覧いただけます。',
-      intro1: "自動生成プロジェクト。Roy Taroの絵画の断片と詩の行が、移り変わる光のもとで新しく結びつき、訪れるたびに異なるイメージがあらわれます。",
-      intro2: "画像はすべて既存の絵画の一部であり、言葉はすべて作家自身のものです。プログラムが毎瞬間、画像と言葉を結びつけます。",
+      intro1: "自動生成プロジェクト。Roy Taroの絵画・ドローイングの断片と詩の行が、移り変わる光のもとで新しく結びつき、訪れるたびに異なるイメージがあらわれます。",
+      intro2: "画像はすべて既存の絵画やドローイングに由来し、言葉はすべて作家自身のものです。プログラムが毎瞬間、画像と言葉を結びつけます。",
       intro3: '静止した画面と、無音。ときどき新しい状態があらわれます。いつでも一時停止できます。',
       note: '構図は画面の縦横比によって変わります。同じシードと状態番号は、同じ縦横比で同じ配置を再現します。',
       seed: 'シード', state: '状態', algorithm: 'アルゴリズム', assets: '素材セット', light: '光', fragments: '絵画の断片',
@@ -101,7 +101,7 @@
   function loadLibrary(onProgress) {
     return Promise.all([getJSON('data/worlding-assets.json'), getJSON('data/poems.json'), getJSON('data/works.json').catch(function () { return { works: [] }; })])
       .then(function (res) {
-        LIB.assets = res[0].assets.filter(function (a) { return a.asset_type === 'painting-fragment'; });
+        LIB.assets = res[0].assets.filter(function (a) { return a.asset_type === 'painting-fragment' || a.asset_type === 'drawing'; });
         LIB.lights = res[0].light_sources; LIB.assetSet = res[0].asset_set_version;
         LIB.poems = res[1].poems.filter(function (p) { return p.worlding_enabled && p.text && p.text.trim(); }).map(preparePoem);
         res[2].works.forEach(function (w) { LIB.works[w.id] = w; });
@@ -115,7 +115,25 @@
         }));
       }).then(function () {
         LIB.assets = LIB.assets.filter(function (a) { return LIB.images[a.id]; }); // only materials that actually loaded
-        LIB.assets.forEach(function (a) { a._hues = a.palette.map(hueOf); });
+        LIB.assets.forEach(function (a) {
+          if (a.asset_type === 'drawing') {
+            var im = LIB.images[a.id]; a.width = im.naturalWidth; a.height = im.naturalHeight;
+            var c = document.createElement('canvas'); c.width = 48; c.height = 48;
+            var cx = c.getContext('2d'); cx.drawImage(im, 0, 0, 48, 48);
+            var px = cx.getImageData(0, 0, 48, 48).data, bins = {}, edges = 0, n = 0;
+            for (var i = 0; i < px.length; i += 4) {
+              if (px[i+3] < 128) continue;
+              var rgb = [px[i], px[i+1], px[i+2]], key = rgb.map(function(v){return Math.min(255, Math.round(v/32)*32).toString(16).padStart(2,'0');}).join('');
+              bins[key] = (bins[key] || 0) + 1; n++;
+              if (i >= 4 && i % (48*4) !== 0) edges += Math.abs(px[i]-px[i-4])+Math.abs(px[i+1]-px[i-3])+Math.abs(px[i+2]-px[i-2]);
+            }
+            a.palette = Object.keys(bins).sort(function(x,y){return bins[y]-bins[x];}).slice(0,5).map(function(k){return '#'+k;});
+            if (!a.palette.length) a.palette = ['#808080'];
+            a.edge_density = n ? edges/(n*765) : 0;
+            a.stroke_angle = 0; // neutral default; no inferred dominant direction
+          }
+          a._hues = a.palette.map(hueOf);
+        });
       });
   }
   // A poem is used by line, stanza or whole poem — never by shuffled words (spec 11.4).
@@ -387,7 +405,7 @@
     var poemEl = document.getElementById('w-poem-text');
     poemEl.textContent = s.poem.lines.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated);
     var titles = s.elements.map(function (e) {
-      var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : e.asset.source_work_id;
+      var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : (LANG === 'ja' ? e.asset.source_label_ja : e.asset.source_label_en) || e.asset.source_work_id;
     }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var rows = [[t.seed, seed], [t.state, String(index)], [t.light, LANG === 'ja' ? s.light.label_ja : s.light.label_en], [t.mode, t.modes[s.mode]],
       [t.fragments, titles.join(', ') || t.none], [t.algorithm, ALGORITHM_VERSION], [t.assets, LIB.assetSet]];

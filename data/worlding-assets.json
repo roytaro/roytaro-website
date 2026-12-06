@@ -1,5 +1,5 @@
 {
-  "asset_set_version": "2026-12-a",
+  "asset_set_version": "2026-12-b",
   "algorithm_compat": "0.1.x",
   "light_sources": [
     {
@@ -44,8 +44,8 @@
       "height": 853,
       "source_work_id": "w14",
       "source_crop": [
-        0.0,
-        0.0,
+        0,
+        0,
         0.55,
         0.42
       ],
@@ -76,7 +76,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -126,7 +126,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -176,7 +176,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -226,7 +226,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -257,7 +257,7 @@
         "#4196bf"
       ],
       "lightness": 0.375,
-      "hue": 204.0,
+      "hue": 204,
       "saturation": 0.959,
       "stroke_angle": 6.3,
       "coherence": 0.144,
@@ -276,7 +276,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -326,7 +326,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -376,7 +376,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -409,7 +409,7 @@
       "lightness": 0.413,
       "hue": 255.6,
       "saturation": 0.678,
-      "stroke_angle": 83.0,
+      "stroke_angle": 83,
       "coherence": 0.168,
       "edge_density": 0.416,
       "permitted_transforms": [
@@ -426,7 +426,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -459,7 +459,7 @@
       "lightness": 0.25,
       "hue": 189.2,
       "saturation": 0.889,
-      "stroke_angle": 13.0,
+      "stroke_angle": 13,
       "coherence": 0.505,
       "edge_density": 0.29,
       "permitted_transforms": [
@@ -476,7 +476,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -526,7 +526,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -544,7 +544,7 @@
       "height": 900,
       "source_work_id": "w15",
       "source_crop": [
-        0.0,
+        0,
         0.08,
         0.3,
         0.8
@@ -557,7 +557,7 @@
         "#9e3e31"
       ],
       "lightness": 0.393,
-      "hue": 179.0,
+      "hue": 179,
       "saturation": 0.743,
       "stroke_angle": 95.9,
       "coherence": 0.315,
@@ -576,7 +576,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -596,7 +596,7 @@
       "source_crop": [
         0.4,
         0.1,
-        1.0,
+        1,
         0.7
       ],
       "palette": [
@@ -607,7 +607,7 @@
         "#e8debe"
       ],
       "lightness": 0.498,
-      "hue": 210.0,
+      "hue": 210,
       "saturation": 0.523,
       "stroke_angle": 169.9,
       "coherence": 0.527,
@@ -626,7 +626,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -644,7 +644,7 @@
       "height": 710,
       "source_work_id": "w16",
       "source_crop": [
-        0.0,
+        0,
         0.05,
         0.42,
         0.55
@@ -676,7 +676,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -696,7 +696,7 @@
       "source_crop": [
         0.55,
         0.4,
-        1.0,
+        1,
         0.95
       ],
       "palette": [
@@ -726,7 +726,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -759,7 +759,7 @@
       "lightness": 0.651,
       "hue": 122.9,
       "saturation": 0.286,
-      "stroke_angle": 161.0,
+      "stroke_angle": 161,
       "coherence": 0.387,
       "edge_density": 0.527,
       "permitted_transforms": [
@@ -776,7 +776,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -826,7 +826,7 @@
       ],
       "opacity_range": [
         0.55,
-        1.0
+        1
       ],
       "scale_range": [
         0.18,
@@ -835,6 +835,141 @@
       "fragment_group": "w16",
       "credit": "Roy Taro",
       "approval": "pending-artist-review"
+    },
+    {
+      "id": "d01",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_01_garden.webp",
+      "source_work_id": "d01",
+      "source_label_en": "Drawing 1",
+      "source_label_ja": "ドローイング 1",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d01",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d02",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_02_leaves.webp",
+      "source_work_id": "d02",
+      "source_label_en": "Drawing 2",
+      "source_label_ja": "ドローイング 2",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d02",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d03",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_03_scan_1.webp",
+      "source_work_id": "d03",
+      "source_label_en": "Drawing 3",
+      "source_label_ja": "ドローイング 3",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d03",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d04",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_04_scan.webp",
+      "source_work_id": "d04",
+      "source_label_en": "Drawing 4",
+      "source_label_ja": "ドローイング 4",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d04",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d05",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_05_ink.webp",
+      "source_work_id": "d05",
+      "source_label_en": "Drawing 5",
+      "source_label_ja": "ドローイング 5",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d05",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
     }
   ]
 }
