@@ -236,3 +236,8 @@ html[lang="ja"] .statement { line-height: 2.05; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 @media print { .site-nav, .lang-switch, .worlding-door, .filters, .pager { display: none; } }
+
+/* CV portrait — preserve the original landscape composition */
+.cv-portrait { grid-column: 1 / span 8; margin: 0 0 clamp(2rem, 5vw, 3.5rem); }
+.cv-portrait[hidden] { display: none; }
+.cv-portrait img { display: block; width: 100%; height: auto; }
