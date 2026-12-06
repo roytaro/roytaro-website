@@ -36,7 +36,7 @@
       poem: 'Poem', mode: 'Rhythm', none: '—', undated: 'undated',
       modes: { dense: 'dense', sparse: 'sparse', silence: 'silence' },
       describe: function (s) { return 'World state ' + (s.index + 1) + '. Light: ' + s.light.label_en + '. ' + s.elements.length + ' painting fragments' + (s.sun ? ', the Jade Sun is present' : '') + '. Poem: ' + s.poem.lines.join(' / '); } },
-    ja: { skip: '本文へ移動', langSwitch: 'EN', enter: 'Enter', back: 'アーカイブへ戻る', newState: '次の状態',
+    ja: { skip: '本文へ移動', langSwitch: 'EN', enter: 'Enter', back: 'アーカイブへ戻る', newState: '次へ',
       pause: '一時停止', resume: '再開', play: '再生', fullscreen: '全画面', exitFull: '全画面を終了', info: '情報', exit: '退出',
       copy: 'この状態へのリンクをコピー', copied: 'コピーしました。', loading: '素材を集めています…',
       failed: '絵画の断片を読み込めませんでした。詩と光のみで続けます。',
