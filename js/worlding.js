@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.1.5. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.1.6. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.1.5';
+  var ALGORITHM_VERSION = '0.1.6';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -156,6 +156,32 @@
   function isJa(s) { return /[぀-ヿ一-鿿]/.test(s) && !/[A-Za-z]{3,}/.test(s); }
 
   /* ------------------------------------------------------------ Composer helpers */
+  // Golden field: a seeded tendency, never a visible grid.
+  var PHI = (1 + Math.sqrt(5)) / 2, G = 1 / PHI, g = 1 - G;
+  function goldenField(seed, index, W) {
+    var r = rngFor(seed, index, 'golden-field:' + W.toFixed(2));
+    var roll = r(), mode = roll < 0.60 ? 'ordered' : roll < 0.90 ? 'drift' : 'rupture';
+    var flipX = r() < 0.5, flipY = r() < 0.5;
+    function point(x, y) { return [flipX ? 1-x : x, flipY ? 1-y : y]; }
+    var points = W < 1 ?
+      [point(g,g),point(G,G),point(G,g),point(g,G),point(G*G*G,G),point(G,1-G*G*G)] :
+      [point(g,G),point(G,g),point(g,g),point(G,G),point(G*G*G,g),point(1-G*G*G,G)];
+    return {points:points,mode:mode,
+      jitter:mode==='ordered'?0.055:mode==='drift'?0.17:0.34,
+      attraction:mode==='ordered'?1.25:mode==='drift'?0.55:0.06,
+      randomShare:mode==='ordered'?0.12:mode==='drift'?0.35:0.82};
+  }
+  function goldenCandidate(r, field, W, slot, attempt) {
+    if (r() < field.randomShare) return [r()*W,r()];
+    var p = attempt%4===0 ? pick(r,field.points) : field.points[slot%field.points.length];
+    return [clamp(p[0]+(r()-r())*field.jitter,0,1)*W,clamp(p[1]+(r()-r())*field.jitter,0,1)];
+  }
+  function goldenDistance(x,y,W,field,slot) {
+    var p=field.points[slot%field.points.length],u=x/W;
+    var own=Math.hypot(u-p[0],y-p[1]);
+    var nearest=field.points.reduce(function(d,a){return Math.min(d,Math.hypot(u-a[0],y-a[1]));},2);
+    return own*0.65+nearest*0.35;
+  }
   function overlapArea(a, b) {
     var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
     return w > 0 && h > 0 ? w * h : 0;
@@ -174,6 +200,8 @@
   function generate(seed, index, prev, W) {
     var r = rngFor(seed, index, 'state:' + W.toFixed(2));
     var s = { seed: seed, index: index, W: W };
+    var field = goldenField(seed,index,W);
+    s.composition = field.mode;
 
     // Rule 1 — light source. A Jade Sun that has just been seen is less likely to return at once
     // (the disappearance of one element conditions the appearance of another).
@@ -224,8 +252,12 @@
         var e0 = pool.splice(Math.floor(r() * pool.length), 1)[0];
         var sc = range(r, 0.8, 1.2), e1 = Object.assign({}, e0);
         e1.w = e0.w * sc; e1.h = e0.h * sc;
-        e1.x = clamp(e0.x + range(r, -0.12, 0.12), -0.1 * e1.w, W - e1.w * 0.9);
+        e1.x = clamp(e0.x + W * range(r, -0.075, 0.075), -0.1 * e1.w, W - e1.w * 0.9);
         e1.y = clamp(e0.y + range(r, -0.1, 0.1), -0.1 * e1.h, 1 - e1.h * 0.9);
+        // Retain continuity while responding to the new golden field.
+        var cp=field.points[k%field.points.length],pull=field.mode==='ordered'?0.48:field.mode==='drift'?0.22:0;
+        e1.x=clamp(e1.x+(cp[0]*W-e1.w/2-e1.x)*pull,-0.1*e1.w,W-e1.w*0.9);
+        e1.y=clamp(e1.y+(cp[1]-e1.h/2-e1.y)*pull,-0.1*e1.h,1-e1.h*0.9);
         e1.carried = true; elements.push(e1); rects.push(e1);
       }
     }
@@ -241,14 +273,17 @@
       var ar = a.width / a.height;
       var hgt = range(r, a.scale_range[0], a.scale_range[1]) * (1 - 0.3 * clamp(a.edge_density / 2, 0, 1)) * (s.mode === 'sparse' ? 1.35 : 1.15);
       hgt = Math.max(hgt, 0.2) * (W < 1 ? 0.85 : 1);
-      var wid = hgt * ar; if (wid > W * 0.62) { wid = W * 0.62; hgt = wid / ar; }
+      // Secondary forms can echo a golden interval in scale.
+      if(c>0 && field.mode!=='rupture' && r()<0.55) hgt*=G;
+      var wid = hgt * ar; if (wid > W * G) { wid = W * G; hgt = wid / ar; }
       // Placement: prefer partial overlap (interference) over isolation or full cover, avoid the exact centre.
       var best = null, bestScore = -1e9;
       for (var q = 0; q < 28; q++) {
-        var rc = { x: range(r, -0.06 * wid, W - wid * 0.94), y: range(r, -0.06 * hgt, 1 - hgt * 0.94), w: wid, h: hgt };
+        var pt=goldenCandidate(r,field,W,c,q);
+        var rc={x:clamp(pt[0]-wid/2,-0.06*wid,W-wid*0.94),y:clamp(pt[1]-hgt/2,-0.06*hgt,1-hgt*0.94),w:wid,h:hgt};
         var ov = rects.reduce(function (acc, o) { return acc + overlapArea(rc, o); }, 0) / (wid * hgt);
         var cx = (rc.x + wid / 2) / W - 0.5, cy = rc.y + hgt / 2 - 0.5;
-        var score = -Math.abs(ov - (rects.length ? 0.2 : 0)) - 0.8 * Math.max(0, ov - 0.42) - 0.25 * Math.max(0, 0.18 - Math.hypot(cx, cy)) + r() * 0.05;
+        var score = -Math.abs(ov - (rects.length ? 0.2 : 0)) - 0.8 * Math.max(0, ov - 0.42) - 0.25 * Math.max(0, 0.18 - Math.hypot(cx, cy)) - field.attraction*goldenDistance(rc.x+wid/2,rc.y+hgt/2,W,field,c) + r() * 0.05;
         if (score > bestScore) { bestScore = score; best = rc; }
       }
       var el = { asset: a, x: best.x, y: best.y, w: wid, h: hgt, opacity: range(r, a.opacity_range[0], a.opacity_range[1]),
@@ -295,15 +330,16 @@
     });
 
     // Rule 7 — density ↔ poem: the poem appears where the field is least occupied.
-    var fs = 0.028, lineH = s.poem.ja ? 1.9 : 1.6, maxLen = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+    var fs = Math.min(0.028,W*0.06), lineH = s.poem.ja ? 1.9 : 1.6, maxLen = Math.max.apply(null, lines.map(function (l) { return l.length; }));
     var tw, th;
     if (s.poem.vertical) { tw = lines.length * fs * lineH; th = Math.min(0.8, maxLen * fs * 1.05); }
     else { tw = Math.min(W * 0.8, maxLen * fs * (s.poem.ja ? 1.0 : 0.5)); th = lines.length * fs * lineH; }
     var bestP = null, bestPS = -1e9;
     for (var q2 = 0; q2 < 36; q2++) {
-      var pr = { x: range(r, W * 0.04, Math.max(W * 0.05, W * 0.96 - tw)), y: range(r, 0.07, Math.max(0.08, 0.86 - th)), w: tw, h: th };
+      var pp=goldenCandidate(r,field,W,1,q2);
+      var pr={x:clamp(pp[0]-tw/2,W*0.04,Math.max(W*0.05,W*0.96-tw)),y:clamp(pp[1]-th/2,0.07,Math.max(0.08,0.86-th)),w:tw,h:th};
       var ovp = rects.reduce(function (acc, o) { return acc + overlapArea(pr, o); }, 0) / (tw * th);
-      var sc2 = -ovp * 3 - (pr.y + th > 0.86 ? 1 : 0) + r() * 0.08;
+      var sc2 = -ovp * 3 - (pr.y + th > 0.86 ? 1 : 0) - field.attraction*goldenDistance(pr.x+tw/2,pr.y+th/2,W,field,1) + r() * 0.08;
       if (sc2 > bestPS) { bestPS = sc2; bestP = pr; }
     }
     s.poemBox = bestP; s.poemSize = fs; s.poemLineH = lineH;
@@ -314,11 +350,13 @@
     if (canSun && r() < (s.mode === 'silence' ? 0.95 : 0.7)) {
       var rad = Math.min(W * 0.22, s.mode === 'silence' ? range(r, 0.12, 0.2) : range(r, 0.05, 0.12)), bs = null, bsv = -1;
       for (var q3 = 0; q3 < 40; q3++) {
-        var cx2 = range(r, rad, W - rad), cy2 = range(r, rad, 1 - rad);
+        var sp=goldenCandidate(r,field,W,2,q3);
+        var cx2=clamp(sp[0],rad,W-rad),cy2=clamp(sp[1],rad,1-rad);
         var dmin = rects.concat([bestP]).reduce(function (m, o) {
           var ddx = Math.max(o.x - cx2, 0, cx2 - (o.x + o.w)), ddy = Math.max(o.y - cy2, 0, cy2 - (o.y + o.h)); return Math.min(m, Math.hypot(ddx, ddy));
         }, 9);
-        if (dmin > bsv) { bsv = dmin; bs = [cx2, cy2]; }
+        var sunScore=dmin/Math.min(1,W)-field.attraction*0.7*goldenDistance(cx2,cy2,W,field,2);
+        if(bs===null || sunScore>bsv){bsv=sunScore;bs=[cx2,cy2];}
       }
       s.sun = { x: bs[0], y: bs[1], r: rad, behind: r() < 0.6, color: s.groundLight ? '#2F8F6C' : '#3FAE86' };
     }
