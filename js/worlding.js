@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.1.0. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.1.5. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.1.4';
+  var ALGORITHM_VERSION = '0.1.5';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -133,6 +133,18 @@
             a.stroke_angle = 0; // neutral default; no inferred dominant direction
           }
           a._hues = a.palette.map(hueOf);
+          if (a.asset_type === 'drawing') {
+            // Chromatic pigments must differ from the paper itself.
+            var chromatic = 0, marked = 0;
+            var paper = estimatePaper(px);
+            for (var p = 0; p < px.length; p += 4) {
+              if (px[p+3] < 128) continue;
+              var deficits = [0,1,2].map(function(k){ return clamp(1-px[p+k]/paper[k],0,1); });
+              var hi = Math.max.apply(null, deficits), lo = Math.min.apply(null, deficits);
+              if (hi > 0.07) { marked++; if (hi-lo > 0.12) chromatic++; }
+            }
+            a.chromatic = marked > 0 && chromatic/marked > 0.18;
+          }
         });
       });
   }
@@ -244,6 +256,15 @@
       elements.push(el); rects.push(el);
     }
     elements.sort(function (p, q) { return (p.carried ? -1 : 0) - (q.carried ? -1 : 0) || p.z - q.z; });
+    // Independent seeded colour choices preserve the existing composition RNG.
+    elements.forEach(function (e) {
+      if (e.asset.asset_type !== 'drawing') return;
+      var inkR = rngFor(seed, index, 'drawing-ink:' + e.asset.id), roll = inkR();
+      if (!s.groundLight && roll < 0.08) e.ink = '#101010';
+      else if (e.asset.chromatic && roll < (s.groundLight ? 0.15 : 0.20)) e.ink = 'original';
+      else if (s.groundLight) e.ink = '#20211F';
+      else e.ink = inkR() < 0.45 ? '#FFFFFF' : mix('#FFFFFF', s.light.color, range(inkR, 0.08, 0.20));
+    });
     s.elements = elements;
     var fr2 = freeRatio(rects, W);
     s.density = 1 - fr2;
@@ -267,7 +288,9 @@
           var a2 = Math.atan2(dy, dx) + bend * 0.06 * k2 + range(r, -0.05, 0.05);
           x += Math.cos(a2) * len / 14; y += Math.sin(a2) * len / 14; pts.push([x, y]);
         }
-        s.lines.push({ pts: pts, color: e.asset.palette[1 + Math.floor(r() * 2)] || e.asset.palette[0], width: range(r, 0.0022, 0.0065), alpha: range(r, 0.6, 0.92) });
+        var lineColor = e.asset.palette[1 + Math.floor(r() * 2)] || e.asset.palette[0];
+        if (e.asset.asset_type === 'drawing' && e.ink !== 'original') lineColor = e.ink;
+        s.lines.push({ pts: pts, color: lineColor, width: range(r, 0.0022, 0.0065), alpha: range(r, 0.6, 0.92) });
       }
     });
 
@@ -308,7 +331,57 @@
 
   /* ------------------------------------------------------------ Renderer */
   var feather = document.createElement('canvas'), fctx = feather.getContext('2d');
+  // Estimate the paper colour from the brighter opaque pixels, not pure white.
+  function estimatePaper(px) {
+    var samples = [];
+    for (var i=0; i<px.length; i+=4) {
+      if (px[i+3] >= 230) samples.push([px[i],px[i+1],px[i+2]]);
+    }
+    if (!samples.length) return [255,255,255];
+    samples.sort(function(a,b){return (a[0]+a[1]+a[2])-(b[0]+b[1]+b[2]);});
+    var bright = samples.slice(Math.floor(samples.length*0.85), Math.max(1,Math.ceil(samples.length*0.98)));
+    if (!bright.length) bright = [samples[samples.length-1]];
+    return [0,1,2].map(function(k){return Math.max(32,bright.reduce(function(sum,p){return sum+p[k];},0)/bright.length);});
+  }
+  // A continuous ink mask retains pressure and tonal variation; no binary threshold.
+  var drawingMasks = new Map(), inkCanvas = document.createElement('canvas'), inkCtx = inkCanvas.getContext('2d');
+  function drawingMask(asset) {
+    if (drawingMasks.has(asset.id)) {
+      var hit=drawingMasks.get(asset.id); drawingMasks.delete(asset.id); drawingMasks.set(asset.id,hit); return hit;
+    }
+    var im=LIB.images[asset.id], c=document.createElement('canvas');
+    var scale=Math.min(1,1200/Math.max(im.naturalWidth,im.naturalHeight));
+    c.width=Math.max(1,Math.round(im.naturalWidth*scale)); c.height=Math.max(1,Math.round(im.naturalHeight*scale));
+    var cx=c.getContext('2d',{willReadFrequently:true}); cx.drawImage(im,0,0,c.width,c.height);
+    var sample=document.createElement('canvas'); sample.width=48; sample.height=48;
+    var sx=sample.getContext('2d'); sx.drawImage(im,0,0,48,48);
+    var paper=estimatePaper(sx.getImageData(0,0,48,48).data);
+    var image=cx.getImageData(0,0,c.width,c.height), p=image.data;
+    for(var i=0;i<p.length;i+=4){
+      var density=Math.max(0,1-p[i]/paper[0],1-p[i+1]/paper[1],1-p[i+2]/paper[2]);
+      var coverage=Math.pow(clamp((density-0.025)/0.975,0,1),0.72);
+      var divisor=Math.max(coverage,0.001);
+      p[i]=clamp((p[i]-paper[0]*(1-coverage))/divisor,0,255);
+      p[i+1]=clamp((p[i+1]-paper[1]*(1-coverage))/divisor,0,255);
+      p[i+2]=clamp((p[i+2]-paper[2]*(1-coverage))/divisor,0,255);
+      p[i+3]=Math.round(p[i+3]*coverage);
+    }
+    cx.putImageData(image,0,0);
+    drawingMasks.set(asset.id,c);
+    if(drawingMasks.size>8){var oldest=drawingMasks.keys().next().value;var old=drawingMasks.get(oldest);drawingMasks.delete(oldest);old.width=old.height=1;}
+    return c;
+  }
+  function drawDrawing(ctx,el,U) {
+    var mask=drawingMask(el.asset), x=el.x*U,y=el.y*U,w=Math.max(1,el.w*U),h=Math.max(1,el.h*U);
+    if(el.ink==='original'){ctx.drawImage(mask,x,y,w,h);return;}
+    inkCanvas.width=Math.min(1200,Math.max(1,Math.ceil(w)));
+    inkCanvas.height=Math.min(1200,Math.max(1,Math.ceil(h)));
+    inkCtx.globalCompositeOperation='source-over';inkCtx.drawImage(mask,0,0,inkCanvas.width,inkCanvas.height);
+    inkCtx.globalCompositeOperation='source-in';inkCtx.fillStyle=el.ink||'#FFFFFF';inkCtx.fillRect(0,0,inkCanvas.width,inkCanvas.height);
+    inkCtx.globalCompositeOperation='source-over';ctx.drawImage(inkCanvas,x,y,w,h);
+  }
   function drawFragment(ctx, el, U) {
+    if (el.asset.asset_type === 'drawing') { drawDrawing(ctx,el,U); return; }
     var img = LIB.images[el.asset.id]; if (!img) return;
     var x = el.x * U, y = el.y * U, w = Math.max(1, el.w * U), h = Math.max(1, el.h * U);
     if (!el.feather) { ctx.drawImage(img, x, y, w, h); return; }
@@ -370,7 +443,7 @@
     if (s.sun && s.sun.behind) drawSun(ctx, s, U);
     s.elements.forEach(function (el) {
       ctx.globalAlpha = el.opacity;
-      ctx.globalCompositeOperation = s.groundLight ? 'multiply' : 'source-over';
+      ctx.globalCompositeOperation = el.asset.asset_type === 'drawing' ? 'source-over' : (s.groundLight ? 'multiply' : 'source-over');
       drawFragment(ctx, el, U);
     });
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
