@@ -1,0 +1,1193 @@
+{
+  "version": "2026-12-06",
+  "works": [
+    {
+      "id": "w01",
+      "slug": "sun-gazer",
+      "title_en": "Sun Gazer",
+      "title_ja": "Sun Gazer",
+      "year": 2025,
+      "medium_en": "Oil on linen",
+      "medium_ja": "油彩、麻布",
+      "dimensions_cm": {
+        "h": 72.5,
+        "w": 53,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [
+        "sun-gazer-2026"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2025-sun-gazer-01.webp",
+          "width": 1333,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2025-sun-gazer-01.webp",
+          "thumb_width": 533,
+          "thumb_height": 800,
+          "medium": "assets/images/2025-sun-gazer-01-m.webp",
+          "medium_width": 800,
+          "medium_height": 1200,
+          "kind": "full",
+          "alt_en": "Sun Gazer: an abstract painting in turquoise, salmon pink and dark teal, with a large dark circular form near the centre.",
+          "alt_ja": "《Sun Gazer》ターコイズ、サーモンピンク、深い青緑で構成された抽象絵画。中央付近に大きな暗い円形がある。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w02",
+      "slug": "box-with-painting",
+      "title_en": "Box with Painting",
+      "title_ja": "Box with Painting",
+      "year": 2024,
+      "medium_en": "Mixed media",
+      "medium_ja": "ミクストメディア",
+      "dimensions_cm": {
+        "h": 42,
+        "w": 43,
+        "d": 41,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "object",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [],
+      "collaborators": [],
+      "credit": null,
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2024-box-with-painting-01.webp",
+          "width": 2000,
+          "height": 1998,
+          "thumb": "assets/thumbnails/2024-box-with-painting-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 799,
+          "medium": "assets/images/2024-box-with-painting-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 1199,
+          "kind": "full",
+          "alt_en": "Box with Painting: an open black briefcase on a round table, its lid and interior filled with painted panels of mountains and coloured lines.",
+          "alt_ja": "《Box with Painting》円卓の上で開かれた黒い鞄。蓋と内部に、山の形や色の線が描かれた絵画が収められている。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2024-box-with-painting-02.webp",
+          "width": 2000,
+          "height": 1227,
+          "thumb": "assets/thumbnails/2024-box-with-painting-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 491,
+          "medium": "assets/images/2024-box-with-painting-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 736,
+          "kind": "detail",
+          "alt_en": "Detail of the painting inside the box: dense, looping strokes in blue, yellow, pink and green.",
+          "alt_ja": "鞄の内部の絵画のディテール。青、黄、桃色、緑の線が密に重なる。",
+          "caption_en": "Detail, painting inside",
+          "caption_ja": "ディテール（内部の絵画）",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w03",
+      "slug": "jade-light-in-desert",
+      "title_en": "Jade Light in Desert",
+      "title_ja": "Jade Light in Desert",
+      "year": 2026,
+      "medium_en": "Oil, acrylic paint and paper on linen",
+      "medium_ja": "油彩、アクリル絵具、紙、麻布",
+      "dimensions_cm": {
+        "h": 65,
+        "w": 53,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": true,
+      "exhibition_ids": [
+        "shared-horizon-2026"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "description_en": [
+        "A green sun, its colour unlike any in reality. Motifs such as cacti and their flowers, lotuses, and a sky inscribed with poetry are painted across the whole canvas. Like automatic writing in poetry, the artist seeks to fix onto the picture plane that which rises up from the unconscious."
+      ],
+      "description_ja": [
+        "現実には存在しない色の、緑の太陽。サボテンとその花、蓮、詩が書き込まれた空といったモチーフが、画面全体に描かれている。詩における自動筆記のように、無意識から立ち上がるものを画面に定着させようとしている。"
+      ],
+      "images": [
+        {
+          "path": "assets/images/2026-jade-light-in-desert-01.webp",
+          "width": 1618,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2026-jade-light-in-desert-01.webp",
+          "thumb_width": 647,
+          "thumb_height": 800,
+          "medium": "assets/images/2026-jade-light-in-desert-01-m.webp",
+          "medium_width": 971,
+          "medium_height": 1200,
+          "kind": "full",
+          "alt_en": "Jade Light in Desert: tall blue and magenta plant-like forms rise across a pale ground, with small dark blue circles and handwritten marks.",
+          "alt_ja": "《Jade Light in Desert》淡い地の上に、青とマゼンタの植物のような形が立ち上がる。小さな濃紺の円と手書きの痕跡がある。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-jade-light-in-desert-02.webp",
+          "width": 1335,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2026-jade-light-in-desert-02.webp",
+          "thumb_width": 534,
+          "thumb_height": 800,
+          "medium": "assets/images/2026-jade-light-in-desert-02-m.webp",
+          "medium_width": 801,
+          "medium_height": 1200,
+          "kind": "detail",
+          "alt_en": "Detail of Jade Light in Desert, showing layered blue and magenta strokes and paper texture.",
+          "alt_ja": "《Jade Light in Desert》のディテール。青とマゼンタの筆致、紙の質感が見える。",
+          "caption_en": "Detail",
+          "caption_ja": "ディテール",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w04",
+      "slug": "ridge-rises",
+      "title_en": "Ridge Rises",
+      "title_ja": "Ridge Rises",
+      "year": 2026,
+      "medium_en": "Beeswax, mineral pigment, glue and paper on wood",
+      "medium_ja": "蜜蝋、岩絵具、膠、紙、木",
+      "dimensions_cm": {
+        "h": 53,
+        "w": 80,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [
+        "the-ridge-rises-2026"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "context_en": "Shown in the duo exhibition The Ridge Rises with YORECORDAR.",
+      "context_ja": "YORECORDARとの二人展『山に立ちあがる The Ridge Rises』で発表。",
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2026-ridge-rises-01.webp",
+          "width": 2000,
+          "height": 1050,
+          "thumb": "assets/thumbnails/2026-ridge-rises-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 420,
+          "medium": "assets/images/2026-ridge-rises-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 630,
+          "kind": "full",
+          "alt_en": "Ridge Rises: a horizontal painting of interlocking blue, green and white areas with thick, textured surfaces.",
+          "alt_ja": "《Ridge Rises》青、緑、白の領域が絡み合う横長の絵画。厚みのある絵肌。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-ridge-rises-02.webp",
+          "width": 2000,
+          "height": 1214,
+          "thumb": "assets/thumbnails/2026-ridge-rises-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 486,
+          "medium": "assets/images/2026-ridge-rises-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 729,
+          "kind": "detail",
+          "alt_en": "Detail of Ridge Rises: bright green and blue wax layers over white.",
+          "alt_ja": "《Ridge Rises》のディテール。白の上に鮮やかな緑と青の層が重なる。",
+          "caption_en": "Detail",
+          "caption_ja": "ディテール",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w05",
+      "slug": "drawing-with-stone-pen",
+      "title_en": "Drawing with Stone Pen",
+      "title_ja": "石のペンによるドローイング Drawing with Stone Pen",
+      "year": 2026,
+      "medium_en": "Indigo, acrylic paint and paper on wood",
+      "medium_ja": "藍、アクリル絵具、和紙、木",
+      "dimensions_cm": {
+        "h": 81,
+        "w": 59,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "drawing",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [
+        "painting-with-marble-2026"
+      ],
+      "collaborators": [
+        {
+          "name_en": "Naoya Ishikawa",
+          "name_ja": "石川直也",
+          "role_en": "Stone Pen (marble tool)",
+          "role_ja": "石のペン（大理石）"
+        }
+      ],
+      "credit": null,
+      "context_en": "Drawn with Stone Pen, a marble tool made by sculptor Naoya Ishikawa (2024, marble, H 18.5 × W 5 × D 4 cm).",
+      "context_ja": "彫刻家・石川直也による大理石の道具《石のペン Stone Pen》（2024年、大理石、H 18.5 × W 5 × D 4 cm）を用いて描かれた。",
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2026-drawing-with-stone-pen-01.webp",
+          "width": 1333,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2026-drawing-with-stone-pen-01.webp",
+          "thumb_width": 533,
+          "thumb_height": 800,
+          "medium": "assets/images/2026-drawing-with-stone-pen-01-m.webp",
+          "medium_width": 800,
+          "medium_height": 1200,
+          "kind": "installation",
+          "alt_en": "Drawing with Stone Pen hanging on a white wall: black and turquoise lines and splashes over a pale wood-toned ground.",
+          "alt_ja": "白い壁に掛けられた《石のペンによるドローイング》。淡い木地の上に黒とターコイズの線と飛沫。",
+          "caption_en": "Installation view, Painting with Marble, CREATIVE SPACE HAYASHI, 2026",
+          "caption_ja": "展示風景：『Painting with Marble』CREATIVE SPACE HAYASHI、2026年",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w07",
+      "slug": "painting-with-stone-brush",
+      "title_en": "Painting with Stone Brush",
+      "title_ja": "Painting with Stone Brush",
+      "year": null,
+      "medium_en": "Oil on waterproofed wood panel",
+      "medium_ja": "油彩、耐水合板",
+      "dimensions_cm": {
+        "h": 180,
+        "w": 270,
+        "d": null,
+        "note_en": "three panels",
+        "note_ja": "3枚組"
+      },
+      "category": "collaboration",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [],
+      "collaborators": [
+        {
+          "name_en": "Naoya Ishikawa",
+          "name_ja": "石川直也",
+          "role_en": "Stone Brush 3 (2024, marble, H 8 × W 30 × D 35 cm)",
+          "role_ja": "《Stone Brush 3》（2024年、大理石、H 8 × W 30 × D 35 cm）"
+        }
+      ],
+      "credit": null,
+      "context_en": "Painted with Stone Brush 3, Naoya Ishikawa, 2024, marble, H 8 × W 30 × D 35 cm.",
+      "context_ja": "使用した筆：石川直也《Stone Brush 3》2024年、大理石、H 8 × W 30 × D 35 cm",
+      "video": {
+        "url": "https://www.youtube.com/watch?v=MCJVVfBBZNY",
+        "label_en": "Video: Painting with Stone Brush",
+        "label_ja": "動画：《Painting with Stone Brush》"
+      },
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/painting-with-stone-brush-01.webp",
+          "width": 2000,
+          "height": 1333,
+          "thumb": "assets/thumbnails/painting-with-stone-brush-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 533,
+          "medium": "assets/images/painting-with-stone-brush-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 800,
+          "kind": "full",
+          "alt_en": "Painting with Stone Brush: three orange-toned panels with blue and white strokes laid flat on a lawn in front of houses.",
+          "alt_ja": "《Painting with Stone Brush》住宅の前の芝生に平置きされた3枚のパネル。橙色の地に青と白の筆致。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/painting-with-stone-brush-02.webp",
+          "width": 2000,
+          "height": 1334,
+          "thumb": "assets/thumbnails/painting-with-stone-brush-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 534,
+          "medium": "assets/images/painting-with-stone-brush-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 800,
+          "kind": "process",
+          "alt_en": "The artist painting outdoors on panels laid on the ground, holding a stone brush with both hands.",
+          "alt_ja": "地面に置いたパネルに、両手で石の筆を持って描く作家。",
+          "caption_en": "Process",
+          "caption_ja": "制作風景",
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/painting-with-stone-brush-03.webp",
+          "width": 2000,
+          "height": 1333,
+          "thumb": "assets/thumbnails/painting-with-stone-brush-03.webp",
+          "thumb_width": 800,
+          "thumb_height": 533,
+          "medium": "assets/images/painting-with-stone-brush-03-m.webp",
+          "medium_width": 1200,
+          "medium_height": 800,
+          "kind": "tool",
+          "alt_en": "Stone Brush 3 by Naoya Ishikawa: a white marble tool covered in traces of blue and green paint, on a tiled floor.",
+          "alt_ja": "石川直也《Stone Brush 3》。青と緑の絵具の跡が残る白い大理石の道具。",
+          "caption_en": "Naoya Ishikawa, Stone Brush 3, 2024, marble, H 8 × W 30 × D 35 cm",
+          "caption_ja": "石川直也《Stone Brush 3》2024年、大理石、H 8 × W 30 × D 35 cm",
+          "credit": "Work: Naoya Ishikawa",
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w08",
+      "slug": "parallel-landscape-enoshima",
+      "title_en": "Parallel Landscape: Enoshima",
+      "title_ja": "Parallel Landscape: Enoshima",
+      "year": 2026,
+      "medium_en": "Acrylic and oil on film",
+      "medium_ja": "アクリル絵具、油彩、フィルム",
+      "dimensions_cm": {
+        "h": 193,
+        "w": 277,
+        "d": null,
+        "note_en": "× 3 panels",
+        "note_ja": "× 3枚"
+      },
+      "category": "site-specific",
+      "series": null,
+      "featured": true,
+      "exhibition_ids": [
+        "enoshima-art-festival-2025-26"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "context_en": "Enoshima Sea Candle, Enoshima Art Festival, Kanagawa, 2025–26",
+      "context_ja": "江の島シーキャンドル、江の島アートフェスティバル（神奈川）、2025–26年",
+      "description_en": [
+        "The three images each present a view from the same window across different scales of time. The left depicts the present landscape. The center, a landscape that might have been visible from the position of Sea Candle's windows approximately 70,000 years ago — the moment Enoshima geologically emerged from the sea. The right imagines a landscape some 70,000 years into the future. Though each belongs to a distinct timeline, the three are placed in parallel as equals. 70,000 years ago, Mount Ashitaka stood taller beside Fuji than it does today, carrying the form of a second Fuji. 70,000 years from now, Fuji itself may have lost its shape to successive eruptions. Taking Fuji — one of the cores of contemporary Japanese cultural identity — as a single point of departure, three moments in time are laid side by side."
+      ],
+      "description_ja": [
+        "3枚のイメージは、それぞれ異なる時間スケールにおける、窓からの眺望を表しています。左は現在の風景。中央は、江の島が地質学的に海面から現れたおよそ7万年前、シーキャンドルの窓の位置から見えたかもしれない風景。右は、およそ7万年後の未来を想像した風景です。3枚は互いに異なる時間軸に属しながら、等価にパラレルへと並べられています。7万年前、富士山のそばには愛鷹山が今よりも高くそびえ、第二の富士のような雄姿を持っていました。7万年後、富士山は幾度もの火山活動により、その形を失っているかもしれません。現代日本の文化的アイデンティティの核のひとつである富士を起点として、3つの時間が一列に並べられています。"
+      ],
+      "images": [
+        {
+          "path": "assets/images/2026-parallel-landscape-enoshima-01.webp",
+          "width": 2000,
+          "height": 1333,
+          "thumb": "assets/thumbnails/2026-parallel-landscape-enoshima-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 533,
+          "medium": "assets/images/2026-parallel-landscape-enoshima-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 800,
+          "kind": "installation",
+          "alt_en": "Three large observation-deck windows at dusk, painted with clouds, red and white mountain forms and coloured lines over the view of the sea.",
+          "alt_ja": "夕暮れの展望台の3枚の大窓。海の眺望に重ねて、雲、赤と白の山の形、色の線が描かれている。",
+          "caption_en": "Installation view, Enoshima Sea Candle",
+          "caption_ja": "展示風景：江の島シーキャンドル",
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-parallel-landscape-enoshima-02.webp",
+          "width": 2000,
+          "height": 1356,
+          "thumb": "assets/thumbnails/2026-parallel-landscape-enoshima-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 542,
+          "medium": "assets/images/2026-parallel-landscape-enoshima-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 813,
+          "kind": "panel",
+          "alt_en": "Left panel: painted clouds and a red mountain form over the window view of the sea.",
+          "alt_ja": "左のパネル。海の眺望に重ねて、雲と赤い山の形が描かれている。",
+          "caption_en": "Left: the present",
+          "caption_ja": "左：現在",
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-parallel-landscape-enoshima-03.webp",
+          "width": 2000,
+          "height": 1392,
+          "thumb": "assets/thumbnails/2026-parallel-landscape-enoshima-03.webp",
+          "thumb_width": 800,
+          "thumb_height": 557,
+          "medium": "assets/images/2026-parallel-landscape-enoshima-03-m.webp",
+          "medium_width": 1200,
+          "medium_height": 835,
+          "kind": "panel",
+          "alt_en": "Centre panel: two mountain forms, one red and one pale blue, among painted clouds over the sea.",
+          "alt_ja": "中央のパネル。海の上の雲のあいだに、赤と淡い青の二つの山の形。",
+          "caption_en": "Centre: about 70,000 years ago",
+          "caption_ja": "中央：およそ7万年前",
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-parallel-landscape-enoshima-04.webp",
+          "width": 2000,
+          "height": 1363,
+          "thumb": "assets/thumbnails/2026-parallel-landscape-enoshima-04.webp",
+          "thumb_width": 800,
+          "thumb_height": 545,
+          "medium": "assets/images/2026-parallel-landscape-enoshima-04-m.webp",
+          "medium_width": 1200,
+          "medium_height": 818,
+          "kind": "panel",
+          "alt_en": "Right panel: scattered yellow and green clouds and a low red form along the horizon.",
+          "alt_ja": "右のパネル。黄と緑の雲が散らばり、水平線に低い赤い形がある。",
+          "caption_en": "Right: about 70,000 years ahead",
+          "caption_ja": "右：およそ7万年後",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w09",
+      "slug": "landscape-enoshima-0412",
+      "title_en": "Landscape: Enoshima 0412",
+      "title_ja": "Landscape: Enoshima 0412",
+      "year": 2025,
+      "medium_en": "Acrylic on film, applied to window glass",
+      "medium_ja": "アクリル絵具、フィルム（窓ガラスに貼付）",
+      "dimensions_cm": {
+        "h": null,
+        "w": null,
+        "d": null,
+        "note_en": "214 × 260 cm and 210 × 140 cm (2 windows)",
+        "note_ja": "214 × 260 cm、210 × 140 cm（窓2面）"
+      },
+      "category": "site-specific",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [
+        "enoshima-art-festival-2025-26"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "context_en": "Venue: Marudai Seafood shop, glass window, Enoshima Island, Kanagawa",
+      "context_ja": "制作場所：海産物店 丸だい 室内ガラス壁面",
+      "description_en": [
+        "A drawing of the Enoshima landscape was created with acrylic paint on a film pasted on glass walls of the sea food shop in the street in Enoshima. The work was presented outside the Samuel Cocking Garden as part of the Enoshima Art Festival, creating a piece that connects with the local culture."
+      ],
+      "description_ja": [
+        "海産物屋のガラス壁面にフィルムを貼り、その上にアクリル絵の具を使用して江ノ島の風景のドローイングを行いました。本作品は、江の島アートフェスティバルにおいて、会場のサムエル・コッキング苑の外に展開し、地域文化と繋がる作品となりました。"
+      ],
+      "images": [
+        {
+          "path": "assets/images/2025-landscape-enoshima-0412-01.webp",
+          "width": 2000,
+          "height": 1391,
+          "thumb": "assets/thumbnails/2025-landscape-enoshima-0412-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 557,
+          "medium": "assets/images/2025-landscape-enoshima-0412-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 835,
+          "kind": "installation",
+          "alt_en": "A traditional two-storey shopfront on an Enoshima street at dusk, its large glass windows covered with colourful painted lines.",
+          "alt_ja": "夕暮れの江の島の通りに面した二階建ての店舗。大きなガラス窓に色とりどりの線が描かれている。",
+          "caption_en": "Installation view, Marudai Seafood shop, Enoshima",
+          "caption_ja": "展示風景：海産物店 丸だい（江の島）",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w10",
+      "slug": "light-spring",
+      "title_en": "Light Spring",
+      "title_ja": "Light Spring",
+      "year": 2024,
+      "medium_en": "Oil on acrylic panel",
+      "medium_ja": "油彩、アクリル板",
+      "dimensions_cm": {
+        "h": 180,
+        "w": 60,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [],
+      "collaborators": [],
+      "credit": null,
+      "description_en": [
+        "A live-painting work created at Taro's solo exhibition in December 2024. Taro intently layered lines, painting toward the abstract image itself. The work is a mass of lines, each of which carries the movement of Taro's body. From this location, the distant sea can be seen. Although the scenery is not depicted in the painting, viewers are said to sense a mysterious connection between the work and the view. Taro regularly sketches on islands and by the sea, and such landscapes may have come to be part of his being."
+      ],
+      "description_ja": [
+        "2024年12月のTaroの個展において、ライブペイントによって制作された作品です。Taroは線をひたすら重ね、絵画としての抽象的なイメージそのものを描きました。線の集積であるこの作品には、Taroの身体の動きがひとつひとつの線に現れています。この場所からは遠くに海が見えます。この風景を描いた作品ではありませんが、作品と風景のあいだに不思議な関連があるように感じられると言われています。Taroが島や海で日頃からスケッチをし、こうした景色を身体に通しているからかもしれません。"
+      ],
+      "images": [
+        {
+          "path": "assets/images/2024-light-spring-01.webp",
+          "width": 2000,
+          "height": 1329,
+          "thumb": "assets/thumbnails/2024-light-spring-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 532,
+          "medium": "assets/images/2024-light-spring-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 797,
+          "kind": "full",
+          "alt_en": "Light Spring laid on grass: two panels covered with flowing white, blue and pale green lines.",
+          "alt_ja": "芝生に置かれた《Light Spring》。白、青、淡い緑の流れる線に覆われた2枚のパネル。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2024-light-spring-02.webp",
+          "width": 2000,
+          "height": 1333,
+          "thumb": "assets/thumbnails/2024-light-spring-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 533,
+          "medium": "assets/images/2024-light-spring-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 800,
+          "kind": "installation",
+          "alt_en": "Light Spring seen from a distance on a lawn, with trees and the sea beyond.",
+          "alt_ja": "芝生の上の《Light Spring》を遠くから見た風景。奥に木々と海。",
+          "caption_en": "View on site",
+          "caption_ja": "現地での展示風景",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w11",
+      "slug": "liminal-landscape-house",
+      "title_en": "Liminal Landscape House",
+      "title_ja": "Liminal Landscape House",
+      "year": 2026,
+      "medium_en": "Acrylic on primer on tile",
+      "medium_ja": "アクリル絵具、プライマー、タイル",
+      "dimensions_cm": {
+        "h": 290,
+        "w": 360,
+        "d": 350,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "site-specific",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [
+        "tsurumi-public-art-project-2024-26"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "context_en": "Tsurumi Public Art Project, weTREES, Kanagawa, 2024–26",
+      "context_ja": "鶴見パブリックアートプロジェクト、weTREES（神奈川県横浜市）、2024–26年",
+      "description_en": [
+        "This work was made on the garage of a private home as part of the Tsurumi Public Art Project, an initiative in which shopkeepers and residents around Tsurumi-Ono Station use public art to brighten the everyday streets of their neighborhood. The painting expresses a chimeric landscape that merges the mountains of Nagano with the Chigasaki coast. Its motifs draw less on Tsurumi as a place than on the homeowner's personal history, rooted in Nagano, and on the silhouette of Mt. Fuji seen from the Chigasaki shore, which evokes a nostalgia fitting for a family home. On the ceiling, I painted the flow of the atmosphere, connecting the two landscapes."
+      ],
+      "description_ja": [
+        "本作は、鶴見小野駅周辺の商店主や住民が、パブリックアートによって日常の街並みを彩ろうと取り組む「鶴見パブリックアートプロジェクト」の一環として、個人宅のガレージに制作しました。",
+        "画面には、茅ヶ崎と長野の山の風景を合わせたキメラ的なランドスケープを描きました。モチーフは、鶴見という場所そのものよりも、長野にルーツを持つ家主の個人的な歴史と、自宅という場にふさわしい郷愁を呼び起こす、茅ヶ崎の海岸から見える富士山の山影です。天井には大気の流れを描き、二つの風景をつないでいます。"
+      ],
+      "images": [
+        {
+          "path": "assets/images/2026-liminal-landscape-house-01.webp",
+          "width": 2000,
+          "height": 1279,
+          "thumb": "assets/thumbnails/2026-liminal-landscape-house-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 511,
+          "medium": "assets/images/2026-liminal-landscape-house-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 767,
+          "kind": "installation",
+          "alt_en": "A garage entrance whose walls and ceiling are painted with yellow, red and blue mountain and wave forms around a wooden door.",
+          "alt_ja": "木の扉を囲むガレージの壁と天井に、黄、赤、青の山や波の形が描かれている。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-liminal-landscape-house-02.webp",
+          "width": 1335,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2026-liminal-landscape-house-02.webp",
+          "thumb_width": 534,
+          "thumb_height": 800,
+          "medium": "assets/images/2026-liminal-landscape-house-02-m.webp",
+          "medium_width": 801,
+          "medium_height": 1200,
+          "kind": "detail",
+          "alt_en": "Detail of the painted garage: a corner where yellow tiled walls meet a ceiling of flowing blue and white lines.",
+          "alt_ja": "ガレージのディテール。黄色いタイルの壁と、青と白の流れる線の天井が接する角。",
+          "caption_en": "Detail",
+          "caption_ja": "ディテール",
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-liminal-landscape-house-03.webp",
+          "width": 2000,
+          "height": 1335,
+          "thumb": "assets/thumbnails/2026-liminal-landscape-house-03.webp",
+          "thumb_width": 800,
+          "thumb_height": 534,
+          "medium": "assets/images/2026-liminal-landscape-house-03-m.webp",
+          "medium_width": 1200,
+          "medium_height": 801,
+          "kind": "detail",
+          "alt_en": "Detail of the ceiling: a red circle within sweeping yellow and blue lines.",
+          "alt_ja": "天井のディテール。黄と青の大きな曲線の中に赤い円。",
+          "caption_en": "Detail, ceiling",
+          "caption_ja": "ディテール（天井）",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w12",
+      "slug": "perspectives-of-mountain",
+      "title_en": "Perspectives of Mountain",
+      "title_ja": "山をめぐる視点 Perspectives of Mountain",
+      "year": 2026,
+      "medium_en": "Oil and acrylic on linen",
+      "medium_ja": "油彩、アクリル絵の具、麻布",
+      "dimensions_cm": {
+        "h": 162,
+        "w": 130,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": true,
+      "exhibition_ids": [
+        "hirono-air-2025-26"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "context_en": "Artwork for Hirono Artist In Residence 2025, Fukushima, Japan",
+      "context_ja": "広野アーティスト・イン・レジデンス2025 制作作品（福島県広野町）",
+      "video": {
+        "url": "https://www.youtube.com/watch?v=e0hASuXtsNE",
+        "label_en": "Video: Perspectives of Mountain — process",
+        "label_ja": "動画：《山をめぐる視点》制作過程"
+      },
+      "description_en": [
+        "This work is a solo painting by Taro, made independently of the workshops, developed from sketches made while traversing Hirono Town and the area around Mount Takakura. On a life-sized canvas, he built up a ground of ten layers of paint drawn from these sketches, upon which he depicted the hill of Ubadake Gongen-do — a striking “other mountain” visible from the summit. In local legend, Ubadake Gongen-do is connected to Mount Takakura through an underground well. The work presents the landscape as seen from the vantage point of the mountain’s peak."
+      ],
+      "description_ja": [
+        "本作品はワークショップを行なっていないTaro個人の絵画で、広野町や高倉山を巡り歩いて行なったスケッチを作品化したものです。",
+        "等身大のキャンバスに、高倉山に関するスケッチを10層、絵の具で重ねて下地を作りました。その上に、高倉山の山頂から見える印象的な〈もう一つの山〉である姥嶽権現堂の丘を描いています。姥嶽権現堂は伝説の上で井戸を通じて高倉山とつながっています。高倉山の山頂から見た視点の風景として、本作品を制作しました。"
+      ],
+      "images": [
+        {
+          "path": "assets/images/2026-perspectives-of-mountain-01.webp",
+          "width": 1541,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2026-perspectives-of-mountain-01.webp",
+          "thumb_width": 616,
+          "thumb_height": 800,
+          "medium": "assets/images/2026-perspectives-of-mountain-01-m.webp",
+          "medium_width": 924,
+          "medium_height": 1200,
+          "kind": "full",
+          "alt_en": "Perspectives of Mountain: a blue and green mountain form under a pale yellow sky, crossed by a dark curving line, above a field of blue grid-like strokes.",
+          "alt_ja": "《山をめぐる視点》淡い黄色の空の下の青緑の山の形。暗い曲線が横切り、下部に青い格子状の筆致が広がる。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-perspectives-of-mountain-02.webp",
+          "width": 1599,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2026-perspectives-of-mountain-02.webp",
+          "thumb_width": 640,
+          "thumb_height": 800,
+          "medium": "assets/images/2026-perspectives-of-mountain-02-m.webp",
+          "medium_width": 960,
+          "medium_height": 1200,
+          "kind": "installation",
+          "alt_en": "The painting leaning against a turquoise wall, with a smaller painted board, a metal bucket and a blue rope on the floor.",
+          "alt_ja": "ターコイズの壁に立てかけられた作品。床に小さな絵、金属のバケツ、青いロープ。",
+          "caption_en": "Installation view, Hirono Artist In Residence",
+          "caption_ja": "展示風景：広野アーティスト・イン・レジデンス",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w13",
+      "slug": "mythical-sea",
+      "title_en": "Mythical Sea: Collaborative Work with Students of Futaba Future High School",
+      "title_ja": "神話の海 Mythical Sea",
+      "year": 2026,
+      "medium_en": "Acrylic on linen",
+      "medium_ja": "アクリル絵の具、キャンバス",
+      "dimensions_cm": {
+        "h": 140,
+        "w": 275,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "collaboration",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [
+        "hirono-air-2025-26"
+      ],
+      "collaborators": [
+        {
+          "name_en": "Students of the Art Club, Futaba Future High School",
+          "name_ja": "ふたば未来学園 美術部の学生",
+          "role_en": "Co-creation",
+          "role_ja": "共同制作"
+        }
+      ],
+      "credit": null,
+      "context_en": "Artwork for Hirono Artist In Residence 2025, Fukushima, Japan",
+      "context_ja": "広野アーティスト・イン・レジデンス2025 制作作品（福島県広野町）",
+      "description_en": [
+        "This work was created in collaboration with students from the art club at Futaba Future High School. The production unfolded across three sessions, each focused in turn on “color,” “motifs,” and “the deepening of motifs.” The work depicts a sunrise over the sea in Hirono, and across its surface, communication among the students takes shape through a variety of motifs — clouds, celestial bodies, and marine life. We kept our palettes as an archive of our co-creation."
+      ],
+      "description_ja": [
+        "ふたば未来学園 美術部の学生の皆さまと共同制作を行いました。共同制作は３回に分けて行われ、それぞれの工程で、「色彩」「モチーフ」「モチーフの掘り下げ」についての制作を行いました。広野の海の日の出を題材として描かれた本作品上では、雲や天体、海洋生物といった多様なモチーフを通して学生同士のコミュニケーションが行われています。パレットはワークショップ制作の過程を表す作品として作品としました。"
+      ],
+      "images": [
+        {
+          "path": "assets/images/2026-mythical-sea-01.webp",
+          "width": 2000,
+          "height": 1358,
+          "thumb": "assets/thumbnails/2026-mythical-sea-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 543,
+          "medium": "assets/images/2026-mythical-sea-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 815,
+          "kind": "full",
+          "alt_en": "Mythical Sea: a wide painting with an orange sky full of clouds and celestial bodies, a blue sea and a yellow shore with many small motifs.",
+          "alt_ja": "《神話の海》雲や天体が浮かぶ橙色の空、青い海、多くの小さなモチーフが描かれた黄色い浜辺の横長の絵画。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2026-mythical-sea-02.webp",
+          "width": 2000,
+          "height": 1334,
+          "thumb": "assets/thumbnails/2026-mythical-sea-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 534,
+          "medium": "assets/images/2026-mythical-sea-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 801,
+          "kind": "detail",
+          "alt_en": "Detail of Mythical Sea: a green sun, clouds and a boat against the orange sky.",
+          "alt_ja": "《神話の海》のディテール。橙色の空に緑の太陽、雲、船。",
+          "caption_en": "Detail",
+          "caption_ja": "ディテール",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w14",
+      "slug": "landscape-of-the-sun",
+      "title_en": "Landscape of The Sun",
+      "title_ja": "Landscape of The Sun",
+      "year": 2025,
+      "medium_en": "Oil on linen",
+      "medium_ja": "油彩、麻布",
+      "dimensions_cm": {
+        "h": 162,
+        "w": 130,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [
+        "landscape-of-the-sun-2025"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2025-landscape-of-the-sun-01.webp",
+          "width": 1610,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2025-landscape-of-the-sun-01.webp",
+          "thumb_width": 644,
+          "thumb_height": 800,
+          "medium": "assets/images/2025-landscape-of-the-sun-01-m.webp",
+          "medium_width": 966,
+          "medium_height": 1200,
+          "kind": "full",
+          "alt_en": "Landscape of The Sun: an arch of dark blue and red strokes frames a bright yellow and orange sky, a small dark island and a deep blue sea.",
+          "alt_ja": "《Landscape of The Sun》濃紺と赤の筆致のアーチが、明るい黄と橙の空、小さな暗い島、深い青の海を囲む。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2025-landscape-of-the-sun-02.webp",
+          "width": 2000,
+          "height": 1329,
+          "thumb": "assets/thumbnails/2025-landscape-of-the-sun-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 532,
+          "medium": "assets/images/2025-landscape-of-the-sun-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 797,
+          "kind": "installation",
+          "alt_en": "The painting on a gallery wall beside a street-facing window that is also painted with coloured lines.",
+          "alt_ja": "ギャラリーの壁に掛けられた作品と、色の線が描かれた通りに面した窓。",
+          "caption_en": "Installation view, ok gallery, Tokyo, 2025",
+          "caption_ja": "展示風景：ok gallery（東京）、2025年",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w15",
+      "slug": "cosmo-egg",
+      "title_en": "Cosmo Egg",
+      "title_ja": "Cosmo Egg",
+      "year": 2024,
+      "medium_en": "Oil on linen",
+      "medium_ja": "油彩、麻布",
+      "dimensions_cm": {
+        "h": 162,
+        "w": 260,
+        "d": null,
+        "note_en": "two panels",
+        "note_ja": "2枚組"
+      },
+      "category": "painting",
+      "series": null,
+      "featured": true,
+      "exhibition_ids": [
+        "cosmo-egg-2024"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2024-cosmo-egg-01.webp",
+          "width": 2000,
+          "height": 1266,
+          "thumb": "assets/thumbnails/2024-cosmo-egg-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 506,
+          "medium": "assets/images/2024-cosmo-egg-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 759,
+          "kind": "installation",
+          "alt_en": "Cosmo Egg on a white wall: a two-panel painting of blue mountains, a large green dome and a yellow sun in a peach sky.",
+          "alt_ja": "白い壁に掛けられた《Cosmo Egg》。桃色の空に黄色の太陽、青い山々、大きな緑のドームが描かれた2枚組の絵画。",
+          "caption_en": "Installation view, Kyodo Atelier / plum gallery, 2024",
+          "caption_ja": "展示風景：経堂アトリエ/Plum Gallery、2024年",
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2024-cosmo-egg-02.webp",
+          "width": 2000,
+          "height": 1322,
+          "thumb": "assets/thumbnails/2024-cosmo-egg-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 529,
+          "medium": "assets/images/2024-cosmo-egg-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 793,
+          "kind": "detail",
+          "alt_en": "Detail of Cosmo Egg: blue and orange mountain forms and green ponds in a pale field.",
+          "alt_ja": "《Cosmo Egg》のディテール。淡い地に青と橙の山の形と緑の池。",
+          "caption_en": "Detail",
+          "caption_ja": "ディテール",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w16",
+      "slug": "raven-eats-the-sun",
+      "title_en": "Raven Eats The Sun",
+      "title_ja": "Raven Eats The Sun",
+      "year": 2023,
+      "medium_en": "Oil on linen",
+      "medium_ja": "油彩、麻布",
+      "dimensions_cm": {
+        "h": 174,
+        "w": 221,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [
+        "raven-eats-the-sun-2023"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2023-raven-eats-the-sun-01.webp",
+          "width": 2000,
+          "height": 1314,
+          "thumb": "assets/thumbnails/2023-raven-eats-the-sun-01.webp",
+          "thumb_width": 800,
+          "thumb_height": 525,
+          "medium": "assets/images/2023-raven-eats-the-sun-01-m.webp",
+          "medium_width": 1200,
+          "medium_height": 788,
+          "kind": "installation",
+          "alt_en": "Raven Eats The Sun on a gallery wall: large blocks of blue, red, yellow and teal, surrounded by smaller works and a stool.",
+          "alt_ja": "ギャラリーの壁の《Raven Eats The Sun》。青、赤、黄、青緑の大きな色面。周囲に小品と椅子。",
+          "caption_en": "Installation view, CREATIVE SPACE HAYASHI, 2023",
+          "caption_ja": "展示風景：CREATIVE SPACE HAYASHI、2023年",
+          "credit": null,
+          "photo_credit": null
+        },
+        {
+          "path": "assets/images/2023-raven-eats-the-sun-02.webp",
+          "width": 2000,
+          "height": 1325,
+          "thumb": "assets/thumbnails/2023-raven-eats-the-sun-02.webp",
+          "thumb_width": 800,
+          "thumb_height": 530,
+          "medium": "assets/images/2023-raven-eats-the-sun-02-m.webp",
+          "medium_width": 1200,
+          "medium_height": 795,
+          "kind": "detail",
+          "alt_en": "Detail of Raven Eats The Sun: a red and blue structure with a yellow arch beside a teal form and a red hill.",
+          "alt_ja": "《Raven Eats The Sun》のディテール。黄色いアーチのある赤と青の構造、青緑の形と赤い丘。",
+          "caption_en": "Detail",
+          "caption_ja": "ディテール",
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w17",
+      "slug": "jade-sun",
+      "title_en": "Jade Sun",
+      "title_ja": "翡翠の太陽 Jade Sun",
+      "year": 2026,
+      "medium_en": "Oil and Japanese paper on wood",
+      "medium_ja": "油彩、和紙、木",
+      "dimensions_cm": {
+        "h": null,
+        "w": null,
+        "d": null,
+        "diameter": 40,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": true,
+      "exhibition_ids": [],
+      "collaborators": [],
+      "credit": null,
+      "description_en": [
+        "The sun is a motif that people have painted again and again, from ancient worship to modern abstract painting. Robert Delaunay painted it as a ring of colour; Etel Adnan as a disc floating above a mountain. In abstraction born from landscape, the circle is at once a form and a sign for the light source in the sky. We paint the sun in red or yellow. But Roy Taro’s Jade Sun shines green, the complementary colour of red. Like the afterimage that lingers behind the eyes after gazing at the small red light of sunrise, this green detaches the sun from its familiar meaning. When the colour of the light source changes, the colour of shadows and the glow of mountains and rivers — everything in the world takes on a different colour."
+      ],
+      "description_ja": [
+        "太陽は、古代の信仰から近代の抽象絵画まで、人間が描きつづけてきたモチーフです。ロベール・ドローネーは太陽を色彩の円環として、エテル・アドナンは山の上に浮かぶ円盤として描きました。風景から生まれる抽象画において、円は形であると同時に、空の光源を示す記号でもあります。私たちは太陽を赤や黄色で描きます。しかしRoy Taroの描く〈翡翠の太陽 / Jade Sun〉は、赤の補色である緑色に輝きます。日の出の小さな赤い光を見つめた後に目の奥に残る残像のようなこの緑は、太陽を見慣れた意味から切り離します。光源の色が変われば、影の色も山河の輝きも、世界のすべてが違うものに色づいていきます。"
+      ],
+      "images": [
+        {
+          "path": "assets/images/2026-jade-sun-01.webp",
+          "width": 1993,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2026-jade-sun-01.webp",
+          "thumb_width": 797,
+          "thumb_height": 800,
+          "medium": "assets/images/2026-jade-sun-01-m.webp",
+          "medium_width": 1196,
+          "medium_height": 1200,
+          "kind": "full",
+          "alt_en": "Jade Sun: a round panel with a deep green ground and a pink, star-like shape outlined in pale green.",
+          "alt_ja": "《翡翠の太陽 Jade Sun》深い緑の地に、淡い緑の輪郭をもつ桃色の星形が描かれた円形の作品。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w18",
+      "slug": "thinker",
+      "title_en": "Thinker",
+      "title_ja": "Thinker",
+      "year": 2023,
+      "medium_en": "Oil on wood panel",
+      "medium_ja": "油彩、木製パネル",
+      "dimensions_cm": {
+        "h": 42,
+        "w": 29.7,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": false,
+      "exhibition_ids": [],
+      "collaborators": [],
+      "credit": null,
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2023-thinker-01.webp",
+          "width": 1495,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2023-thinker-01.webp",
+          "thumb_width": 598,
+          "thumb_height": 800,
+          "medium": "assets/images/2023-thinker-01-m.webp",
+          "medium_width": 897,
+          "medium_height": 1200,
+          "kind": "full",
+          "alt_en": "Thinker: a figure with turquoise hair and clothing against an orange-red ground.",
+          "alt_ja": "《Thinker》橙赤色の地に、ターコイズの髪と衣服の人物。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    },
+    {
+      "id": "w19",
+      "slug": "summit-pond",
+      "title_en": "Summit Pond",
+      "title_ja": "Summit Pond",
+      "year": 2023,
+      "medium_en": "Oil and crayon on canvas",
+      "medium_ja": "油彩、クレヨン、キャンバス",
+      "dimensions_cm": {
+        "h": 162,
+        "w": 130.3,
+        "d": null,
+        "note_en": null,
+        "note_ja": null
+      },
+      "category": "painting",
+      "series": null,
+      "featured": true,
+      "exhibition_ids": [
+        "jade-room-represents-2023"
+      ],
+      "collaborators": [],
+      "credit": null,
+      "description_en": null,
+      "description_ja": null,
+      "images": [
+        {
+          "path": "assets/images/2023-summit-pond-01.webp",
+          "width": 1612,
+          "height": 2000,
+          "thumb": "assets/thumbnails/2023-summit-pond-01.webp",
+          "thumb_width": 645,
+          "thumb_height": 800,
+          "medium": "assets/images/2023-summit-pond-01-m.webp",
+          "medium_width": 967,
+          "medium_height": 1200,
+          "kind": "full",
+          "alt_en": "Summit Pond: a teal pond with a dark blue oval, between pink and orange forms, under red and blue hills and a yellow sky.",
+          "alt_ja": "《Summit Pond》黄色い空の下の赤と青の丘。桃色と橙の形のあいだに、濃紺の楕円を含む青緑の池。",
+          "caption_en": null,
+          "caption_ja": null,
+          "credit": null,
+          "photo_credit": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "site_name": "ROY TARO",
+  "site_version": "0.5.0",
+  "worlding_version": "0.1.0",
+  "default_language": "en",
+  "supported_languages": [
+    "en",
+    "ja"
+  ],
+  "base_url": "https://www.roytaro.com",
+  "preview_url": "https://roytaro.github.io/roytaro-website",
+  "noindex": true,
+  "home_main_visual": {
+    "work_id": "w14",
+    "image_index": 0
+  },
+  "home_poem": {
+    "text_en": "Jade Sun is radiant\nsomewhere in the sky",
+    "text_ja": "翡翠の太陽が\n世界のどこかで輝いている",
+    "source": "https://www.roytaro.com/ (current official site, home page poem)"
+  },
+  "featured_work_ids": [
+    "w12",
+    "w17",
+    "w03",
+    "w15",
+    "w08",
+    "w19"
+  ],
+  "featured_exhibition_ids": [
+    "jade-sun-2027"
+  ],
+  "navigation": [
+    {
+      "id": "works",
+      "path": "works/",
+      "label_en": "Works",
+      "label_ja": "作品"
+    },
+    {
+      "id": "exhibitions",
+      "path": "exhibitions/",
+      "label_en": "Exhibitions",
+      "label_ja": "展覧会"
+    },
+    {
+      "id": "poetry",
+      "path": "poetry/",
+      "label_en": "Poetry",
+      "label_ja": "詩"
+    },
+    {
+      "id": "worlding",
+      "path": "worlding/",
+      "label_en": "Worlding",
+      "label_ja": "Worlding",
+      "shared": true
+    },
+    {
+      "id": "about",
+      "path": "about/",
+      "label_en": "About",
+      "label_ja": "略歴"
+    },
+    {
+      "id": "contact",
+      "path": "contact/",
+      "label_en": "Contact",
+      "label_ja": "連絡先"
+    }
+  ],
+  "contact_links": [
+    {
+      "id": "email",
+      "label": "roytaro.art@gmail.com",
+      "url": "mailto:roytaro.art@gmail.com",
+      "source": "Portfolio 2022–2026 (EN/JA), CV page"
+    }
+  ],
+  "social_links": [
+    {
+      "id": "instagram",
+      "label": "Instagram @roy_taro",
+      "url": "https://www.instagram.com/roy_taro/",
+      "source": "Portfolio 2022–2026, Links page"
+    },
+    {
+      "id": "youtube",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/@roytaro0107",
+      "source": "Current site (www.roytaro.com) link list"
+    },
+    {
+      "id": "behance",
+      "label": "Behance",
+      "url": "https://www.behance.net/roytaroart",
+      "source": "Current site (www.roytaro.com) link list"
+    }
+  ],
+  "related_practices": [
+    {
+      "id": "auto-narrative",
+      "label_en": "auto Narrative — poetry archive",
+      "label_ja": "auto Narrative — 詩のアーカイブ",
+      "url": "https://roytaro.wordpress.com/"
+    },
+    {
+      "id": "curatorial",
+      "label_en": "Curatorial practice",
+      "label_ja": "キュレーション",
+      "url": "https://roytarocuratorial.wordpress.com/"
+    },
+    {
+      "id": "comnal",
+      "label_en": "COMNAL — collaborative unit",
+      "label_ja": "COMNAL — 共同制作ユニット",
+      "url": "https://comnal.wordpress.com/"
+    }
+  ],
+  "portfolio_links": [
+    {
+      "id": "portfolio-en",
+      "label_en": "Portfolio 2022–2026 (English, PDF)",
+      "label_ja": "ポートフォリオ 2022–2026（英語・PDF）",
+      "url": "https://drive.google.com/file/d/1anKD9GY9NFzuw_n4BjETLG1ztIS648HB/view?usp=sharing",
+      "version": "2026-11-24",
+      "provisional": true
+    },
+    {
+      "id": "portfolio-ja",
+      "label_en": "Portfolio 2022–2026 (Japanese, PDF)",
+      "label_ja": "ポートフォリオ 2022–2026（日本語・PDF）",
+      "url": "https://drive.google.com/file/d/1PpmQz6t66HynDFT8co_Ti94JNeBu-Tzm/view?usp=sharing",
+      "version": "2026-11-24",
+      "provisional": true
+    }
+  ],
+  "legacy_redirects": [
+    {
+      "from": "cv/",
+      "to": "about/"
+    },
+    {
+      "from": "cv_japanese/",
+      "to": "ja/about/"
+    },
+    {
+      "from": "exhibitions/solo-sun-gazer-2026-jan/",
+      "to": "exhibitions/sun-gazer-2026/"
+    },
+    {
+      "from": "exhibitions/painting-with-marble-2026/",
+      "to": "exhibitions/painting-with-marble-2026/",
+      "same": true
+    },
+    {
+      "from": "exhibitions/last-little-lover-two-of-box-2025-sep/",
+      "to": "exhibitions/"
+    },
+    {
+      "from": "exhibitions/poetic-room-jade-light-burns-still-2025-aug/",
+      "to": "exhibitions/"
+    },
+    {
+      "from": "art-festival/",
+      "to": "exhibitions/enoshima-art-festival-2025-26/"
+    },
+    {
+      "from": "air/",
+      "to": "exhibitions/hirono-air-2025-26/"
+    },
+    {
+      "from": "air/hirono-air-2025/",
+      "to": "exhibitions/hirono-air-2025-26/"
+    },
+    {
+      "from": "previous-site/",
+      "to": ""
+    }
+  ]
+}

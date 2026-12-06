@@ -1,0 +1,517 @@
+/*
+ * Worlding — a generative space made from Roy Taro's own paintings and poems.
+ * Algorithm version 0.1.0. See WORLDING.md for the concept, rules and reproduction.
+ *
+ * Structure (one file, separated by responsibility):
+ *   Random      seeded PRNG (no Math.random in composition)
+ *   Library     loads approved materials (worlding-assets.json, poems.json, works.json)
+ *   StateEngine sequence of world states for (seed, index)
+ *   RuleEngine  relations between elements (light ↔ colour, density ↔ poem, edges ↔ lines, void ↔ emergence)
+ *   Composer    places elements in normalised space (unit = viewport height)
+ *   Renderer    draws a state into an offscreen canvas (Canvas 2D)
+ *   Transition  cut / dissolve / through-ground between states, holds, pause
+ *   Interface   Enter, New state, Pause, Full screen, Info, Exit, language
+ * No network access other than this site's own files. No generative AI.
+ */
+(function () {
+  'use strict';
+  var ALGORITHM_VERSION = '0.1.0';
+  var ROOT = document.documentElement.getAttribute('data-root') || '../';
+  var params = new URLSearchParams(location.search);
+  var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ------------------------------------------------------------ Interface text */
+  var UI = {
+    en: { skip: 'Skip to content', langSwitch: 'JP', enter: 'Enter', back: 'Return to the archive', newState: 'New state',
+      pause: 'Pause', resume: 'Resume', play: 'Play', fullscreen: 'Full screen', exitFull: 'Exit full screen', info: 'Info', exit: 'Exit',
+      copy: 'Copy link to this state', copied: 'Copied.', loading: 'Gathering materials…',
+      failed: 'The painting fragments could not be loaded. The poems and light remain.',
+      nocanvas: 'This browser cannot draw Worlding. The paintings and poems can be seen in Works and Poetry.',
+      intro1: "A generative space within this archive. Fragments of Roy Taro's paintings and lines from his poems enter into relation under a changing light, and each visit opens a different world.",
+      intro2: 'Nothing here is newly painted or written by a machine: every image is a part of an existing painting, and every line is the artist’s own. The program only selects, places, layers and lets them change.',
+      intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
+      note: "Composition depends on the window's proportions; the same seed and state reproduce the same arrangement at the same proportions.",
+      seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Painting fragments',
+      poem: 'Poem', mode: 'Rhythm', none: '—', undated: 'undated',
+      modes: { dense: 'dense', sparse: 'sparse', silence: 'silence' },
+      describe: function (s) { return 'World state ' + (s.index + 1) + '. Light: ' + s.light.label_en + '. ' + s.elements.length + ' painting fragments' + (s.sun ? ', the Jade Sun is present' : '') + '. Poem: ' + s.poem.lines.join(' / '); } },
+    ja: { skip: '本文へ移動', langSwitch: 'EN', enter: 'はいる', back: 'アーカイブへ戻る', newState: '次の状態',
+      pause: '一時停止', resume: '再開', play: '再生', fullscreen: '全画面', exitFull: '全画面を終了', info: '情報', exit: '退出',
+      copy: 'この状態へのリンクをコピー', copied: 'コピーしました。', loading: '素材を集めています…',
+      failed: '絵画の断片を読み込めませんでした。詩と光のみで続けます。',
+      nocanvas: 'このブラウザではWorldingを表示できません。作品と詩は「作品」「詩」のページでご覧いただけます。',
+      intro1: 'このアーカイブの内側にある生成的な空間。Roy Taroの絵画の断片と詩の行が、移り変わる光のもとで関係を結び、訪れるたびに異なる世界があらわれます。',
+      intro2: 'ここには機械が新たに描いた絵や書いた言葉はありません。画像はすべて既存の絵画の一部であり、言葉はすべて作家自身のものです。プログラムは選び、置き、重ね、変化させるだけです。',
+      intro3: '静止した画面と、無音。ときどき新しい状態があらわれます。いつでも一時停止できます。',
+      note: '構図は画面の縦横比によって変わります。同じシードと状態番号は、同じ縦横比で同じ配置を再現します。',
+      seed: 'シード', state: '状態', algorithm: 'アルゴリズム', assets: '素材セット', light: '光', fragments: '絵画の断片',
+      poem: '詩', mode: 'リズム', none: '—', undated: '日付なし',
+      modes: { dense: '密', sparse: '疎', silence: '静止' },
+      describe: function (s) { return '世界の状態 ' + (s.index + 1) + '。光：' + s.light.label_ja + '。絵画の断片 ' + s.elements.length + '点' + (s.sun ? '、翡翠の太陽があらわれている' : '') + '。詩：' + s.poem.lines.join(' / '); } }
+  };
+  var t = UI[LANG];
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(function (el) { var k = el.getAttribute('data-i18n'); if (t[k]) el.textContent = t[k]; });
+  document.querySelectorAll('[data-href-' + LANG + ']').forEach(function (el) { el.setAttribute('href', el.getAttribute('data-href-' + LANG)); });
+  var langLink = document.querySelector('.w-lang');
+  if (langLink) { langLink.setAttribute('href', LANG === 'ja' ? '?lang=en' : '?lang=ja'); langLink.setAttribute('lang', LANG === 'ja' ? 'en' : 'ja'); }
+  if (LANG === 'ja') document.title = 'Worlding — Roy Taro';
+
+  /* ------------------------------------------------------------ Random */
+  function hash32(str) { // MurmurHash3-style string hash
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^= h >>> 16) >>> 0;
+  }
+  function mulberry32(a) {
+    return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  }
+  function rngFor(seed, index, salt) { return mulberry32(hash32(seed + '|' + index + '|' + salt)); }
+  function range(r, a, b) { return a + (b - a) * r(); }
+  function pick(r, arr) { return arr[Math.floor(r() * arr.length) % arr.length]; }
+  function weighted(r, arr, wf) {
+    var ws = arr.map(wf), sum = ws.reduce(function (a, b) { return a + b; }, 0), x = r() * sum;
+    for (var i = 0; i < arr.length; i++) { x -= ws[i]; if (x <= 0) return arr[i]; }
+    return arr[arr.length - 1];
+  }
+  function newSeed() {
+    var a = new Uint32Array(2); (window.crypto || window.msCrypto).getRandomValues(a);
+    return (a[0].toString(36) + a[1].toString(36)).slice(0, 8);
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  /* ------------------------------------------------------------ Colour */
+  function hexRgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function rgbHex(c) { return '#' + c.map(function (v) { return ('0' + Math.round(clamp(v, 0, 255)).toString(16)).slice(-2); }).join(''); }
+  function mix(a, b, k) { var x = hexRgb(a), y = hexRgb(b); return rgbHex([0, 1, 2].map(function (i) { return x[i] + (y[i] - x[i]) * k; })); }
+  function lum(h) { var c = hexRgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function hueOf(h) {
+    var c = hexRgb(h).map(function (v) { return v / 255; }), mx = Math.max.apply(null, c), mn = Math.min.apply(null, c), d = mx - mn;
+    if (!d) return 0; var hh = mx === c[0] ? ((c[1] - c[2]) / d) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+    return (hh * 60 + 360) % 360;
+  }
+  function hueDist(a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+  function rgba(h, a) { var c = hexRgb(h); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+
+  /* ------------------------------------------------------------ Library */
+  var LIB = { assets: [], lights: [], poems: [], works: {}, images: {}, assetSet: '', loadedImages: 0 };
+  function getJSON(path) { return fetch(ROOT + path, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(path); return r.json(); }); }
+  function loadLibrary(onProgress) {
+    return Promise.all([getJSON('data/worlding-assets.json'), getJSON('data/poems.json'), getJSON('data/works.json').catch(function () { return { works: [] }; })])
+      .then(function (res) {
+        LIB.assets = res[0].assets.filter(function (a) { return a.asset_type === 'painting-fragment'; });
+        LIB.lights = res[0].light_sources; LIB.assetSet = res[0].asset_set_version;
+        LIB.poems = res[1].poems.filter(function (p) { return p.worlding_enabled && p.text && p.text.trim(); }).map(preparePoem);
+        res[2].works.forEach(function (w) { LIB.works[w.id] = w; });
+        return Promise.all(LIB.assets.map(function (a) {
+          return new Promise(function (resolve) {
+            var im = new Image(); im.decoding = 'async';
+            im.onload = function () { LIB.images[a.id] = im; LIB.loadedImages++; onProgress && onProgress(); resolve(); };
+            im.onerror = function () { resolve(); };
+            im.src = ROOT + a.file_path;
+          });
+        }));
+      }).then(function () {
+        LIB.assets = LIB.assets.filter(function (a) { return LIB.images[a.id]; }); // only materials that actually loaded
+        LIB.assets.forEach(function (a) { a._hues = a.palette.map(hueOf); });
+      });
+  }
+  // A poem is used by line, stanza or whole poem — never by shuffled words (spec 11.4).
+  function preparePoem(p) {
+    var stanzas = p.text.split(/\n\s*\n/).map(function (s) { return s.split('\n').filter(function (l) { return l.trim(); }); }).filter(function (s) { return s.length; });
+    return { id: p.id, date: p.date, stanzas: stanzas, source: p.source_url, project: p.project };
+  }
+  function isJa(s) { return /[぀-ヿ一-鿿]/.test(s) && !/[A-Za-z]{3,}/.test(s); }
+
+  /* ------------------------------------------------------------ Composer helpers */
+  function overlapArea(a, b) {
+    var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+  function freeRatio(rects, W) { // share of the field (W × 1) not covered, sampled on a grid
+    var n = 0, free = 0, cols = 28, rows = Math.max(10, Math.round(28 / W));
+    for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) {
+      var x = (i + 0.5) / cols * W, y = (j + 0.5) / rows; n++;
+      if (!rects.some(function (r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; })) free++;
+    }
+    return free / n;
+  }
+  function coverAt(rects, x, y) { return rects.some(function (r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }); }
+
+  /* ------------------------------------------------------------ State + Rule engines */
+  function generate(seed, index, prev, W) {
+    var r = rngFor(seed, index, 'state:' + W.toFixed(2));
+    var s = { seed: seed, index: index, W: W };
+
+    // Rule 1 — light source. A Jade Sun that has just been seen is less likely to return at once
+    // (the disappearance of one element conditions the appearance of another).
+    s.light = weighted(r, LIB.lights, function (l) {
+      var w = l.weight;
+      if (prev && prev.sun && l.id === 'jade') w *= 0.3;
+      if (prev && prev.light.id === l.id) w *= 0.55;
+      return w;
+    });
+    s.lightHue = hueOf(s.light.color);
+
+    // Rule 2 — rhythm. After a dense world, a sparse or silent one becomes more likely.
+    var pd = prev ? prev.density : 0.4, roll = r();
+    var pSil = 0.06 + (pd > 0.55 ? 0.12 : 0), pSparse = pd > 0.5 ? 0.5 : 0.28;
+    s.mode = roll < pSil ? 'silence' : (roll < pSil + pSparse ? 'sparse' : 'dense');
+    if (!LIB.assets.length) s.mode = 'silence';
+
+    // Ground: the light tints the whole field; a pale light turns the ground pale.
+    var pale = s.light.id === 'pale-noon';
+    s.ground = pale ? mix('#ECE8DC', s.light.color, 0.35) : mix('#101713', s.light.color, range(r, 0.08, 0.2));
+    s.groundLight = lum(s.ground) > 0.4;
+    s.relation = r() < 0.6 ? 'harmony' : 'contrast';
+
+    // Poem selection (line / stanza / whole short poem). Avoid repeating the previous poem.
+    var poems = LIB.poems.filter(function (p) { return !prev || p.id !== prev.poem.id; });
+    var P = pick(r, poems), st = pick(r, P.stanzas), lines;
+    if (st.length <= 6) lines = st.slice();
+    else { var n = 2 + Math.floor(r() * 4), start = Math.floor(r() * (st.length - n + 1)); lines = st.slice(start, start + n); }
+    var chars = lines.join('').length;
+    s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')) };
+    s.poem.vertical = s.poem.ja && lines.length <= 6 && Math.max.apply(null, lines.map(function (l) { return l.length; })) <= 16 && r() < 0.55;
+
+    // Rule 3 — the length of the poem changes how many forms the world can hold (more words, more void).
+    var base = s.mode === 'dense' ? 5 : (s.mode === 'sparse' ? 3 : 0);
+    var count = s.mode === 'silence' ? (r() < 0.5 ? 1 : 0) : clamp(base + (r() < 0.5 ? 1 : 0) - Math.floor(lines.length / 3) - (chars > 60 ? 1 : 0), 1, 6);
+
+    // Rule 4 — light ↔ colour: fragments are chosen by the relation between their palette and the light.
+    function affinity(a) {
+      var d = Math.min.apply(null, a._hues.slice(0, 3).map(function (h) { return hueDist(h, s.lightHue); })) / 180;
+      return s.relation === 'harmony' ? 1 - d : d;
+    }
+    var elements = [], rects = [];
+    // Continuity — part of the previous world is kept, displaced and rescaled.
+    if (prev && prev.elements.length && s.mode !== 'silence') {
+      var keep = Math.min(prev.elements.length, r() < 0.7 ? 1 : 2);
+      var pool = prev.elements.slice();
+      for (var k = 0; k < keep; k++) {
+        var e0 = pool.splice(Math.floor(r() * pool.length), 1)[0];
+        var sc = range(r, 0.8, 1.2), e1 = Object.assign({}, e0);
+        e1.w = e0.w * sc; e1.h = e0.h * sc;
+        e1.x = clamp(e0.x + range(r, -0.12, 0.12), -0.1 * e1.w, W - e1.w * 0.9);
+        e1.y = clamp(e0.y + range(r, -0.1, 0.1), -0.1 * e1.h, 1 - e1.h * 0.9);
+        e1.carried = true; elements.push(e1); rects.push(e1);
+      }
+    }
+    var used = {}; elements.forEach(function (e) { used[e.asset.id] = 1; });
+    for (var c = elements.length; c < count; c++) {
+      // Rule 5 — void ↔ emergence: the less free space, the less likely another form appears.
+      var fr = freeRatio(rects, W);
+      if (c > 0 && r() > fr * 1.35) break;
+      var cand = LIB.assets.filter(function (a) { return !used[a.id]; });
+      if (!cand.length) break;
+      var a = weighted(r, cand, function (x) { return 0.12 + Math.pow(affinity(x), 2); });
+      used[a.id] = 1;
+      var ar = a.width / a.height;
+      var hgt = range(r, a.scale_range[0], a.scale_range[1]) * (1 - 0.3 * clamp(a.edge_density / 2, 0, 1)) * (s.mode === 'sparse' ? 1.35 : 1.15);
+      hgt = Math.max(hgt, 0.2) * (W < 1 ? 0.85 : 1);
+      var wid = hgt * ar; if (wid > W * 0.62) { wid = W * 0.62; hgt = wid / ar; }
+      // Placement: prefer partial overlap (interference) over isolation or full cover, avoid the exact centre.
+      var best = null, bestScore = -1e9;
+      for (var q = 0; q < 28; q++) {
+        var rc = { x: range(r, -0.06 * wid, W - wid * 0.94), y: range(r, -0.06 * hgt, 1 - hgt * 0.94), w: wid, h: hgt };
+        var ov = rects.reduce(function (acc, o) { return acc + overlapArea(rc, o); }, 0) / (wid * hgt);
+        var cx = (rc.x + wid / 2) / W - 0.5, cy = rc.y + hgt / 2 - 0.5;
+        var score = -Math.abs(ov - (rects.length ? 0.2 : 0)) - 0.8 * Math.max(0, ov - 0.42) - 0.25 * Math.max(0, 0.18 - Math.hypot(cx, cy)) + r() * 0.05;
+        if (score > bestScore) { bestScore = score; best = rc; }
+      }
+      var el = { asset: a, x: best.x, y: best.y, w: wid, h: hgt, opacity: range(r, a.opacity_range[0], a.opacity_range[1]),
+        feather: r() < 0.5 ? 0 : range(r, 0.03, 0.08), z: r() };
+      elements.push(el); rects.push(el);
+    }
+    elements.sort(function (p, q) { return (p.carried ? -1 : 0) - (q.carried ? -1 : 0) || p.z - q.z; });
+    s.elements = elements;
+    var fr2 = freeRatio(rects, W);
+    s.density = 1 - fr2;
+
+    // Rule 6 — edges ↔ lines: lines are born only at boundaries of fragments that face open space,
+    // follow the fragment's dominant stroke direction and carry its colours.
+    s.lines = [];
+    elements.forEach(function (e) {
+      var nl = r() < 0.55 ? 1 : (r() < 0.35 ? 2 : 0);
+      for (var i = 0; i < nl; i++) {
+        var side = Math.floor(r() * 4), u = range(r, 0.1, 0.9), px, py, nx, ny;
+        if (side === 0) { px = e.x + u * e.w; py = e.y; nx = 0; ny = -1; }
+        else if (side === 1) { px = e.x + e.w; py = e.y + u * e.h; nx = 1; ny = 0; }
+        else if (side === 2) { px = e.x + u * e.w; py = e.y + e.h; nx = 0; ny = 1; }
+        else { px = e.x; py = e.y + u * e.h; nx = -1; ny = 0; }
+        if (coverAt(rects.filter(function (o) { return o !== e; }), px + nx * 0.03, py + ny * 0.03)) continue; // boundary must face open space
+        var ang = (e.asset.stroke_angle + range(r, -18, 18)) * Math.PI / 180, dx = Math.cos(ang), dy = Math.sin(ang);
+        if (dx * nx + dy * ny < 0) { dx = -dx; dy = -dy; }
+        var len = range(r, 0.12, 0.38) * (0.6 + fr2), pts = [[px, py]], x = px, y = py, bend = range(r, -0.9, 0.9);
+        for (var k2 = 1; k2 <= 14; k2++) {
+          var a2 = Math.atan2(dy, dx) + bend * 0.06 * k2 + range(r, -0.05, 0.05);
+          x += Math.cos(a2) * len / 14; y += Math.sin(a2) * len / 14; pts.push([x, y]);
+        }
+        s.lines.push({ pts: pts, color: e.asset.palette[1 + Math.floor(r() * 2)] || e.asset.palette[0], width: range(r, 0.0022, 0.0065), alpha: range(r, 0.6, 0.92) });
+      }
+    });
+
+    // Rule 7 — density ↔ poem: the poem appears where the field is least occupied.
+    var fs = 0.028, lineH = s.poem.ja ? 1.9 : 1.6, maxLen = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+    var tw, th;
+    if (s.poem.vertical) { tw = lines.length * fs * lineH; th = Math.min(0.8, maxLen * fs * 1.05); }
+    else { tw = Math.min(W * 0.8, maxLen * fs * (s.poem.ja ? 1.0 : 0.5)); th = lines.length * fs * lineH; }
+    var bestP = null, bestPS = -1e9;
+    for (var q2 = 0; q2 < 36; q2++) {
+      var pr = { x: range(r, W * 0.04, Math.max(W * 0.05, W * 0.96 - tw)), y: range(r, 0.07, Math.max(0.08, 0.86 - th)), w: tw, h: th };
+      var ovp = rects.reduce(function (acc, o) { return acc + overlapArea(pr, o); }, 0) / (tw * th);
+      var sc2 = -ovp * 3 - (pr.y + th > 0.86 ? 1 : 0) + r() * 0.08;
+      if (sc2 > bestPS) { bestPS = sc2; bestP = pr; }
+    }
+    s.poemBox = bestP; s.poemSize = fs; s.poemLineH = lineH;
+
+    // Rule 8 — the Jade Sun is not a fixed sign: it appears only under jade light, in open space.
+    s.sun = null;
+    var canSun = s.light.id === 'jade' && (fr2 > 0.3 || s.mode === 'silence');
+    if (canSun && r() < (s.mode === 'silence' ? 0.95 : 0.7)) {
+      var rad = Math.min(W * 0.22, s.mode === 'silence' ? range(r, 0.12, 0.2) : range(r, 0.05, 0.12)), bs = null, bsv = -1;
+      for (var q3 = 0; q3 < 40; q3++) {
+        var cx2 = range(r, rad, W - rad), cy2 = range(r, rad, 1 - rad);
+        var dmin = rects.concat([bestP]).reduce(function (m, o) {
+          var ddx = Math.max(o.x - cx2, 0, cx2 - (o.x + o.w)), ddy = Math.max(o.y - cy2, 0, cy2 - (o.y + o.h)); return Math.min(m, Math.hypot(ddx, ddy));
+        }, 9);
+        if (dmin > bsv) { bsv = dmin; bs = [cx2, cy2]; }
+      }
+      s.sun = { x: bs[0], y: bs[1], r: rad, behind: r() < 0.6, color: s.groundLight ? '#2F8F6C' : '#3FAE86' };
+    }
+    s.tint = range(r, 0.14, 0.34);
+    s.hold = REDUCED ? 60000 : (s.mode === 'silence' ? range(r, 9000, 14000) : range(r, 15000, 28000));
+    s.transition = !prev ? 'dissolve' : (r() < 0.28 ? 'cut' : (r() < 0.72 ? 'dissolve' : 'through-ground'));
+    if (REDUCED) s.transition = 'cut';
+    return s;
+  }
+
+  /* ------------------------------------------------------------ Renderer */
+  var feather = document.createElement('canvas'), fctx = feather.getContext('2d');
+  function drawFragment(ctx, el, U) {
+    var img = LIB.images[el.asset.id]; if (!img) return;
+    var x = el.x * U, y = el.y * U, w = Math.max(1, el.w * U), h = Math.max(1, el.h * U);
+    if (!el.feather) { ctx.drawImage(img, x, y, w, h); return; }
+    feather.width = Math.ceil(w); feather.height = Math.ceil(h);
+    fctx.globalCompositeOperation = 'source-over';
+    fctx.clearRect(0, 0, w, h); fctx.drawImage(img, 0, 0, w, h);
+    fctx.globalCompositeOperation = 'destination-in';
+    var m = el.feather * Math.min(w, h), g;
+    g = fctx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(m / w, '#000'); g.addColorStop(1 - m / w, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    fctx.fillStyle = g; fctx.fillRect(0, 0, w, h);
+    g = fctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(m / h, '#000'); g.addColorStop(1 - m / h, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    fctx.fillStyle = g; fctx.fillRect(0, 0, w, h);
+    ctx.drawImage(feather, x, y);
+  }
+  function drawSun(ctx, s, U) {
+    var x = s.sun.x * U, y = s.sun.y * U, rr = s.sun.r * U;
+    var g = ctx.createRadialGradient(x, y, rr * 0.15, x, y, rr * 1.6);
+    g.addColorStop(0, rgba(s.sun.color, 0.95)); g.addColorStop(0.55, rgba(s.sun.color, 0.78)); g.addColorStop(0.62, rgba(s.sun.color, 0.22)); g.addColorStop(1, rgba(s.sun.color, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr * 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  function drawLines(ctx, s, U) {
+    s.lines.forEach(function (ln) {
+      ctx.strokeStyle = rgba(ln.color, ln.alpha); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (var i = 1; i < ln.pts.length; i++) { // tapering stroke
+        var k = i / ln.pts.length;
+        ctx.lineWidth = Math.max(0.6, ln.width * U * (1 - k * 0.8));
+        ctx.beginPath(); ctx.moveTo(ln.pts[i - 1][0] * U, ln.pts[i - 1][1] * U); ctx.lineTo(ln.pts[i][0] * U, ln.pts[i][1] * U); ctx.stroke();
+      }
+    });
+  }
+  function drawPoem(ctx, s, U) {
+    var p = s.poem, box = s.poemBox, fs = Math.round(clamp(s.poemSize * U, 14, 28));
+    var ink = s.groundLight ? 'rgba(32,33,31,0.9)' : 'rgba(232,238,232,0.92)';
+    ctx.font = fs + 'px ' + (p.ja ? '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif' : 'Georgia,"Times New Roman",serif');
+    ctx.fillStyle = ink; ctx.textBaseline = 'top';
+    ctx.shadowColor = s.groundLight ? 'rgba(236,232,220,0.85)' : 'rgba(16,23,19,0.85)'; ctx.shadowBlur = fs * 0.6;
+    var lh = fs * s.poemLineH;
+    if (p.vertical) { // columns from right to left
+      var x0 = box.x * U + box.w * U - lh;
+      p.lines.forEach(function (line, i) {
+        var x = x0 - i * lh, y = box.y * U;
+        Array.from(line).forEach(function (ch, j) {
+          var dx = /[、。，．]/.test(ch) ? fs * 0.55 : 0, dy = /[、。，．]/.test(ch) ? -fs * 0.55 : 0;
+          if (/[ー―…〜（）「」『』]/.test(ch)) {
+            ctx.save(); ctx.translate(x + fs / 2, y + j * fs * 1.05 + fs / 2); ctx.rotate(Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, 0, 0); ctx.restore();
+          } else ctx.fillText(ch, x + dx, y + j * fs * 1.05 + dy);
+        });
+      });
+    } else {
+      ctx.textAlign = 'left';
+      p.lines.forEach(function (line, i) { ctx.fillText(line, box.x * U, box.y * U + i * lh, Math.max(10, (s.W - box.x - 0.03) * U)); });
+    }
+    ctx.shadowBlur = 0;
+  }
+  function render(s, canvas) {
+    var ctx = canvas.getContext('2d'), U = canvas.height; // 1 unit = field height
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.fillStyle = s.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (s.sun && s.sun.behind) drawSun(ctx, s, U);
+    s.elements.forEach(function (el) {
+      ctx.globalAlpha = el.opacity;
+      ctx.globalCompositeOperation = s.groundLight ? 'multiply' : 'source-over';
+      drawFragment(ctx, el, U);
+    });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    drawLines(ctx, s, U);
+    if (s.sun && !s.sun.behind) { ctx.globalCompositeOperation = s.groundLight ? 'multiply' : 'screen'; drawSun(ctx, s, U); ctx.globalCompositeOperation = 'source-over'; }
+    // The light source changes every colour relation at once.
+    ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = s.tint; ctx.fillStyle = s.light.color; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    drawPoem(ctx, s, U);
+  }
+
+  /* ------------------------------------------------------------ Transition + loop */
+  var stage, canvas, ctx, bufA, bufB, statusEl, info, infoBtn, pauseBtn, fullBtn;
+  var seed, index = 0, states = [], fieldW = 1.6, paused = false, hiddenPause = false, holdTimer = null, holdLeft = 0, holdStart = 0, anim = null;
+  function sizeCanvas() {
+    var dprMax = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 1.25 : 2;
+    var dpr = Math.min(window.devicePixelRatio || 1, dprMax);
+    var w = stage.clientWidth, h = stage.clientHeight;
+    var scale = Math.min(dpr, Math.sqrt(4200000 / Math.max(1, w * h))); // cap total pixels for long-running displays
+    [canvas, bufA, bufB].forEach(function (c) { c.width = Math.round(w * scale); c.height = Math.round(h * scale); });
+    fieldW = w / Math.max(1, h);
+  }
+  function stateAt(i) {
+    while (states.length <= i) states.push(generate(seed, states.length, states[states.length - 1] || null, fieldW));
+    return states[i];
+  }
+  function updateURL() {
+    try { history.replaceState(null, '', location.pathname + location.search + '#seed=' + seed + '&state=' + index); } catch (e) { /* file:// */ }
+  }
+  function describe(s) {
+    canvas.setAttribute('aria-label', t.describe(s));
+    var poemEl = document.getElementById('w-poem-text');
+    poemEl.textContent = s.poem.lines.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated);
+    var titles = s.elements.map(function (e) {
+      var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : e.asset.source_work_id;
+    }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    var rows = [[t.seed, seed], [t.state, String(index)], [t.light, LANG === 'ja' ? s.light.label_ja : s.light.label_en], [t.mode, t.modes[s.mode]],
+      [t.fragments, titles.join(', ') || t.none], [t.algorithm, ALGORITHM_VERSION], [t.assets, LIB.assetSet]];
+    var dl = document.getElementById('w-info-list'); dl.textContent = '';
+    rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
+  }
+  function present(i, forceCut) {
+    cancelAnimationFrame(anim); clearTimeout(holdTimer);
+    var s = stateAt(i), from = document.createElement('canvas');
+    from.width = canvas.width; from.height = canvas.height; from.getContext('2d').drawImage(canvas, 0, 0);
+    render(s, bufB);
+    index = i; updateURL(); describe(s);
+    document.body.classList.toggle('w-pale', s.groundLight);
+    var type = forceCut ? 'cut' : s.transition, dur = type === 'dissolve' ? 2400 : 3200, t0 = performance.now(), last = 0;
+    function frame(now) {
+      if (now - last < 32) { anim = requestAnimationFrame(frame); return; } // ~30 fps during transitions only
+      last = now; var k = clamp((now - t0) / dur, 0, 1), e = k * k * (3 - 2 * k);
+      ctx.globalAlpha = 1;
+      if (type === 'dissolve') { ctx.drawImage(from, 0, 0); ctx.globalAlpha = e; ctx.drawImage(bufB, 0, 0); }
+      else { // through the ground: the world withdraws before the next appears
+        if (k < 0.5) { ctx.fillStyle = s.ground; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = Math.max(0, 1 - k * 2); ctx.drawImage(from, 0, 0); }
+        else { ctx.fillStyle = s.ground; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = (k - 0.5) * 2; ctx.drawImage(bufB, 0, 0); }
+      }
+      ctx.globalAlpha = 1;
+      if (k < 1) anim = requestAnimationFrame(frame); else { ctx.drawImage(bufB, 0, 0); schedule(s.hold); }
+    }
+    if (type === 'cut') { ctx.drawImage(bufB, 0, 0); schedule(s.hold); } else anim = requestAnimationFrame(frame);
+  }
+  function schedule(ms) {
+    clearTimeout(holdTimer); holdLeft = ms; holdStart = performance.now();
+    if (!paused && !hiddenPause) holdTimer = setTimeout(function () { present(index + 1); }, ms);
+  }
+  function setPaused(p) {
+    paused = p; pauseBtn.setAttribute('aria-pressed', p ? 'true' : 'false');
+    pauseBtn.textContent = p ? (REDUCED && index === 0 && !pauseBtn._played ? t.play : t.resume) : t.pause;
+    if (p) { clearTimeout(holdTimer); holdLeft = Math.max(0, holdLeft - (performance.now() - holdStart)); }
+    else { pauseBtn._played = true; schedule(Math.max(holdLeft, 1500)); }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!stage || stage.hidden) return;
+    if (document.hidden) { hiddenPause = true; clearTimeout(holdTimer); cancelAnimationFrame(anim); holdLeft = Math.max(0, holdLeft - (performance.now() - holdStart)); }
+    else { hiddenPause = false; ctx.drawImage(bufB, 0, 0); if (!paused) schedule(Math.max(holdLeft, 1500)); }
+  });
+
+  /* ------------------------------------------------------------ Interface */
+  function isFull() { return document.fullscreenElement || document.webkitFullscreenElement || stage.classList.contains('expanded'); }
+  function toggleFull() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (stage.classList.contains('expanded')) { stage.classList.remove('expanded'); fullBtn.textContent = t.fullscreen; return; }
+    var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+    if (req) { var pr = req.call(stage); if (pr && pr.catch) pr.catch(function () { stage.classList.add('expanded'); fullBtn.textContent = t.exitFull; }); }
+    else { stage.classList.add('expanded'); fullBtn.textContent = t.exitFull; } // in-page fallback (e.g. iPhone Safari)
+  }
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+    document.addEventListener(ev, function () { fullBtn && (fullBtn.textContent = isFull() ? t.exitFull : t.fullscreen); onResize(); });
+  });
+  var resizeTimer = null;
+  function onResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (!stage || stage.hidden) return;
+      var oldW = fieldW; sizeCanvas();
+      if (Math.abs(oldW - fieldW) > 0.01) states = []; // composition is defined for the current proportions
+      present(index, true);
+    }, 250);
+  }
+  var idleTimer = null;
+  function wake() {
+    document.body.classList.remove('w-idle'); clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { if (info.hidden) document.body.classList.add('w-idle'); }, 3500);
+  }
+
+  function start() {
+    var enter = document.getElementById('w-enter');
+    stage = document.getElementById('w-stage'); canvas = document.getElementById('w-canvas'); statusEl = document.getElementById('w-status');
+    info = document.getElementById('w-info'); infoBtn = document.getElementById('w-info-btn'); pauseBtn = document.getElementById('w-pause'); fullBtn = document.getElementById('w-full');
+    ctx = canvas.getContext && canvas.getContext('2d');
+    bufA = document.createElement('canvas'); bufB = document.createElement('canvas');
+    var m = /seed=([a-z0-9]{1,16})/i.exec(location.hash), n = /state=(\d{1,6})/.exec(location.hash);
+    seed = m ? m[1].toLowerCase() : newSeed();
+    var startIndex = n ? parseInt(n[1], 10) : 0;
+
+    enter.addEventListener('click', function () {
+      if (!ctx) { statusEl.textContent = t.nocanvas; stage.hidden = false; return; }
+      enter.disabled = true;
+      document.getElementById('w-intro').hidden = true; stage.hidden = false; document.body.classList.add('w-running');
+      statusEl.textContent = t.loading;
+      sizeCanvas(); ctx.fillStyle = '#101713'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      loadLibrary().then(function () {
+        statusEl.textContent = LIB.assets.length ? '' : t.failed;
+        if (!LIB.poems.length) throw new Error('no poems');
+        paused = false;
+        present(startIndex, false);
+        if (REDUCED) setPaused(true); // with reduced motion the world waits for the visitor
+        pauseBtn.focus({ preventScroll: true }); wake();
+      }).catch(function () { statusEl.textContent = t.failed; });
+    });
+    document.getElementById('w-new').addEventListener('click', function () { present(index + 1, REDUCED); statusEl.textContent = ''; });
+    pauseBtn.addEventListener('click', function () { setPaused(!paused); });
+    fullBtn.addEventListener('click', toggleFull);
+    infoBtn.addEventListener('click', function () { info.hidden = !info.hidden; infoBtn.setAttribute('aria-expanded', String(!info.hidden)); wake(); });
+    document.getElementById('w-exit').addEventListener('click', function (ev) {
+      if (document.fullscreenElement) { document.exitFullscreen(); }
+    });
+    document.getElementById('w-copy').addEventListener('click', function () {
+      var url = location.origin + location.pathname + (LANG === 'ja' ? '?lang=ja' : '') + '#seed=' + seed + '&state=' + index;
+      var done = function () { document.getElementById('w-copied').textContent = t.copied; };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt('', url); }); else prompt('', url);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (stage.hidden || ev.target.tagName === 'INPUT') return;
+      if (ev.key === 'n' || ev.key === 'N') { present(index + 1, REDUCED); }
+      else if (ev.key === ' ' && ev.target === document.body) { ev.preventDefault(); setPaused(!paused); }
+      else if (ev.key === 'f' || ev.key === 'F') { toggleFull(); }
+      else if (ev.key === 'i' || ev.key === 'I') { infoBtn.click(); }
+      else if (ev.key === 'Escape') { if (!info.hidden) infoBtn.click(); else if (stage.classList.contains('expanded')) toggleFull(); }
+      wake();
+    });
+    ['pointermove', 'pointerdown', 'focusin'].forEach(function (ev) { stage.addEventListener(ev, wake, { passive: true }); });
+    window.addEventListener('resize', onResize);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  // Exposed for testing and preservation (e.g. rendering a given state offline).
+  window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
+    stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
+})();

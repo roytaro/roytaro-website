@@ -1,0 +1,840 @@
+{
+  "asset_set_version": "2026-12-a",
+  "algorithm_compat": "0.1.x",
+  "light_sources": [
+    {
+      "id": "jade",
+      "label_en": "Jade Sun",
+      "label_ja": "翡翠の太陽",
+      "color": "#3fae86",
+      "weight": 4,
+      "source": "Jade Sun motif (artist statement)"
+    },
+    {
+      "id": "pale-noon",
+      "label_en": "Pale light",
+      "label_ja": "白い光",
+      "color": "#efe8d6",
+      "weight": 2,
+      "source": "Light colour derived from the pale grounds of the paintings"
+    },
+    {
+      "id": "dusk",
+      "label_en": "Dusk",
+      "label_ja": "夕暮れ",
+      "color": "#e7924a",
+      "weight": 2,
+      "source": "Sampled from the orange skies in Landscape of The Sun / Summit Pond"
+    },
+    {
+      "id": "night-sea",
+      "label_en": "Night sea",
+      "label_ja": "夜の海",
+      "color": "#1f3f7a",
+      "weight": 1,
+      "source": "Sampled from the blue seas in Landscape of The Sun / Perspectives of Mountain"
+    }
+  ],
+  "assets": [
+    {
+      "id": "f01",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-01.webp",
+      "width": 900,
+      "height": 853,
+      "source_work_id": "w14",
+      "source_crop": [
+        0.0,
+        0.0,
+        0.55,
+        0.42
+      ],
+      "palette": [
+        "#52425a",
+        "#f7c64c",
+        "#f2eacc",
+        "#ae8961",
+        "#b6cd79"
+      ],
+      "lightness": 0.565,
+      "hue": 45.9,
+      "saturation": 0.558,
+      "stroke_angle": 138.3,
+      "coherence": 0.504,
+      "edge_density": 0.614,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w14",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f02",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-02.webp",
+      "width": 900,
+      "height": 620,
+      "source_work_id": "w14",
+      "source_crop": [
+        0.3,
+        0.22,
+        0.95,
+        0.58
+      ],
+      "palette": [
+        "#f9ca54",
+        "#338195",
+        "#d48b46",
+        "#44556b",
+        "#bec460"
+      ],
+      "lightness": 0.516,
+      "hue": 55.3,
+      "saturation": 0.66,
+      "stroke_angle": 166.7,
+      "coherence": 0.062,
+      "edge_density": 0.445,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w14",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f03",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-03.webp",
+      "width": 900,
+      "height": 545,
+      "source_work_id": "w14",
+      "source_crop": [
+        0.1,
+        0.58,
+        0.92,
+        0.98
+      ],
+      "palette": [
+        "#065889",
+        "#18739c",
+        "#354769",
+        "#d7d1ca",
+        "#4f97ae"
+      ],
+      "lightness": 0.401,
+      "hue": 201.8,
+      "saturation": 0.63,
+      "stroke_angle": 166.9,
+      "coherence": 0.388,
+      "edge_density": 0.637,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w14",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f04",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-04.webp",
+      "width": 900,
+      "height": 763,
+      "source_work_id": "w12",
+      "source_crop": [
+        0.1,
+        0.12,
+        0.62,
+        0.46
+      ],
+      "palette": [
+        "#0b92af",
+        "#086499",
+        "#edeab2",
+        "#eedc9f",
+        "#aad9af"
+      ],
+      "lightness": 0.545,
+      "hue": 164.8,
+      "saturation": 0.78,
+      "stroke_angle": 148.4,
+      "coherence": 0.501,
+      "edge_density": 0.292,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w12",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f05",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-05.webp",
+      "width": 900,
+      "height": 574,
+      "source_work_id": "w12",
+      "source_crop": [
+        0.3,
+        0.58,
+        0.87,
+        0.86
+      ],
+      "palette": [
+        "#026cb8",
+        "#0182c4",
+        "#0653a5",
+        "#0083c3",
+        "#4196bf"
+      ],
+      "lightness": 0.375,
+      "hue": 204.0,
+      "saturation": 0.959,
+      "stroke_angle": 6.3,
+      "coherence": 0.144,
+      "edge_density": 0.236,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w12",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f06",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-06.webp",
+      "width": 896,
+      "height": 900,
+      "source_work_id": "w17",
+      "source_crop": [
+        0.18,
+        0.18,
+        0.82,
+        0.82
+      ],
+      "palette": [
+        "#f6b7cd",
+        "#c699b9",
+        "#354758",
+        "#f7d1e2",
+        "#c9c1d5"
+      ],
+      "lightness": 0.655,
+      "hue": 300.6,
+      "saturation": 0.59,
+      "stroke_angle": 11.6,
+      "coherence": 0.065,
+      "edge_density": 0.495,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w17",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f07",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-07.webp",
+      "width": 880,
+      "height": 900,
+      "source_work_id": "w03",
+      "source_crop": [
+        0.02,
+        0.02,
+        0.6,
+        0.5
+      ],
+      "palette": [
+        "#34387c",
+        "#c6e0cf",
+        "#eaf0d8",
+        "#e6e2cb",
+        "#819cb1"
+      ],
+      "lightness": 0.655,
+      "hue": 174.5,
+      "saturation": 0.442,
+      "stroke_angle": 170.6,
+      "coherence": 0.274,
+      "edge_density": 0.442,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w03",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f08",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-08.webp",
+      "width": 845,
+      "height": 900,
+      "source_work_id": "w03",
+      "source_crop": [
+        0.4,
+        0.48,
+        0.98,
+        0.98
+      ],
+      "palette": [
+        "#911244",
+        "#0c206e",
+        "#414f91",
+        "#e2ddd2",
+        "#6aa8c1"
+      ],
+      "lightness": 0.413,
+      "hue": 255.6,
+      "saturation": 0.678,
+      "stroke_angle": 83.0,
+      "coherence": 0.168,
+      "edge_density": 0.416,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w03",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f09",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-09.webp",
+      "width": 900,
+      "height": 643,
+      "source_work_id": "w19",
+      "source_crop": [
+        0.15,
+        0.48,
+        0.88,
+        0.9
+      ],
+      "palette": [
+        "#136571",
+        "#023d55",
+        "#01233a",
+        "#75975c",
+        "#174653"
+      ],
+      "lightness": 0.25,
+      "hue": 189.2,
+      "saturation": 0.889,
+      "stroke_angle": 13.0,
+      "coherence": 0.505,
+      "edge_density": 0.29,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w19",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f10",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-10.webp",
+      "width": 900,
+      "height": 638,
+      "source_work_id": "w19",
+      "source_crop": [
+        0.22,
+        0.08,
+        0.78,
+        0.4
+      ],
+      "palette": [
+        "#193b6f",
+        "#a13d46",
+        "#fad56c",
+        "#848b75",
+        "#bfca81"
+      ],
+      "lightness": 0.473,
+      "hue": 25.8,
+      "saturation": 0.55,
+      "stroke_angle": 166.8,
+      "coherence": 0.358,
+      "edge_density": 0.271,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w19",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f11",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-11.webp",
+      "width": 567,
+      "height": 900,
+      "source_work_id": "w15",
+      "source_crop": [
+        0.0,
+        0.08,
+        0.3,
+        0.8
+      ],
+      "palette": [
+        "#014651",
+        "#ded6bf",
+        "#004450",
+        "#2a757c",
+        "#9e3e31"
+      ],
+      "lightness": 0.393,
+      "hue": 179.0,
+      "saturation": 0.743,
+      "stroke_angle": 95.9,
+      "coherence": 0.315,
+      "edge_density": 0.257,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w15",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f12",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-12.webp",
+      "width": 900,
+      "height": 595,
+      "source_work_id": "w15",
+      "source_crop": [
+        0.4,
+        0.1,
+        1.0,
+        0.7
+      ],
+      "palette": [
+        "#07205a",
+        "#296184",
+        "#c9c2bc",
+        "#9faeb0",
+        "#e8debe"
+      ],
+      "lightness": 0.498,
+      "hue": 210.0,
+      "saturation": 0.523,
+      "stroke_angle": 169.9,
+      "coherence": 0.527,
+      "edge_density": 0.363,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w15",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f13",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-13.webp",
+      "width": 900,
+      "height": 710,
+      "source_work_id": "w16",
+      "source_crop": [
+        0.0,
+        0.05,
+        0.42,
+        0.55
+      ],
+      "palette": [
+        "#06203b",
+        "#02122d",
+        "#738f38",
+        "#0e1022",
+        "#62051c"
+      ],
+      "lightness": 0.188,
+      "hue": 217.8,
+      "saturation": 0.768,
+      "stroke_angle": 10.6,
+      "coherence": 0.234,
+      "edge_density": 0.253,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w16",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f14",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-14.webp",
+      "width": 900,
+      "height": 728,
+      "source_work_id": "w16",
+      "source_crop": [
+        0.55,
+        0.4,
+        1.0,
+        0.95
+      ],
+      "palette": [
+        "#012d41",
+        "#666942",
+        "#002b3f",
+        "#29454a",
+        "#1c2934"
+      ],
+      "lightness": 0.211,
+      "hue": 191.3,
+      "saturation": 0.774,
+      "stroke_angle": 10.9,
+      "coherence": 0.407,
+      "edge_density": 0.23,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w16",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f15",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-15.webp",
+      "width": 900,
+      "height": 843,
+      "source_work_id": "w02",
+      "source_crop": [
+        0.05,
+        0.08,
+        0.6,
+        0.92
+      ],
+      "palette": [
+        "#ded8c1",
+        "#baa492",
+        "#becbc5",
+        "#64677b",
+        "#6d9c9d"
+      ],
+      "lightness": 0.651,
+      "hue": 122.9,
+      "saturation": 0.286,
+      "stroke_angle": 161.0,
+      "coherence": 0.387,
+      "edge_density": 0.527,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w02",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    },
+    {
+      "id": "f16",
+      "asset_type": "painting-fragment",
+      "file_path": "assets/worlding/worlding-fragment-16.webp",
+      "width": 721,
+      "height": 631,
+      "source_work_id": "w16",
+      "source_crop": [
+        0.12,
+        0.55,
+        0.4,
+        0.92
+      ],
+      "palette": [
+        "#192027",
+        "#5e0117",
+        "#b29e03",
+        "#6b011b",
+        "#3d0415"
+      ],
+      "lightness": 0.204,
+      "hue": 0.9,
+      "saturation": 0.87,
+      "stroke_angle": 21.8,
+      "coherence": 0.02,
+      "edge_density": 0.161,
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ],
+      "not_permitted": [
+        "recolouring-as-new-work",
+        "distortion",
+        "presenting-fragment-as-complete-work"
+      ],
+      "opacity_range": [
+        0.55,
+        1.0
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "w16",
+      "credit": "Roy Taro",
+      "approval": "pending-artist-review"
+    }
+  ]
+}
