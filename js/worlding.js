@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.1.0';
+  var ALGORITHM_VERSION = '0.1.1';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -163,7 +163,7 @@
 
     // Ground: the light tints the whole field; a pale light turns the ground pale.
     var pale = s.light.id === 'pale-noon';
-    s.ground = pale ? mix('#ECE8DC', s.light.color, 0.35) : mix('#101713', s.light.color, range(r, 0.08, 0.2));
+    s.ground = pale ? mix('#ECE8DC', s.light.color, 0.35) : mix('#141B29', s.light.color, range(r, 0.08, 0.2));
     s.groundLight = lum(s.ground) > 0.4;
     s.relation = r() < 0.6 ? 'harmony' : 'contrast';
 
@@ -475,7 +475,7 @@
       enter.disabled = true;
       document.getElementById('w-intro').hidden = true; stage.hidden = false; document.body.classList.add('w-running');
       statusEl.textContent = t.loading;
-      sizeCanvas(); ctx.fillStyle = '#101713'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      sizeCanvas(); ctx.fillStyle = '#141B29'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       loadLibrary().then(function () {
         statusEl.textContent = LIB.assets.length ? '' : t.failed;
         if (!LIB.poems.length) throw new Error('no poems');

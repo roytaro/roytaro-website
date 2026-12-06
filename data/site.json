@@ -1,7 +1,7 @@
 {
   "site_name": "ROY TARO",
   "site_version": "0.5.0",
-  "worlding_version": "0.1.0",
+  "worlding_version": "0.1.1",
   "default_language": "en",
   "supported_languages": [
     "en",

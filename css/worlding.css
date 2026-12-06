@@ -1,6 +1,6 @@
 /* Worlding — its own colour environment (see WORLDING.md) */
 :root {
-  --w-bg: #101713; --w-text: #DCE3DC; --w-muted: #A9B5AD; --w-line: rgba(220,227,220,.22); --w-jade: #3FAE86;
+  --w-bg: #141B29; --w-text: #E2E6ED; --w-muted: #A9B5C7; --w-line: rgba(226,230,237,.22); --w-jade: #3FAE86;
   --sans: "Helvetica Neue", Helvetica, Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   --serif: Georgia, "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
 }
@@ -40,7 +40,7 @@ a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px
 .w-status:empty { display: none; }
 .w-controls { position: absolute; left: clamp(1rem, 3vw, 2.5rem); bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: .25rem .4rem;
   transition: opacity .6s ease; }
-.w-controls button, .w-controls a { font: inherit; font-size: .8125rem; color: var(--w-text); background: rgba(16,23,19,.55); border: 1px solid var(--w-line);
+.w-controls button, .w-controls a { font: inherit; font-size: .8125rem; color: var(--w-text); background: rgba(20,27,41,.55); border: 1px solid var(--w-line);
   padding: .45rem .8rem; min-height: 40px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; backdrop-filter: blur(2px); }
 .w-controls button:hover, .w-controls a:hover { border-color: var(--w-text); }
 .w-top { transition: opacity .6s ease; }
@@ -48,7 +48,7 @@ body.w-idle .w-top:not(:focus-within), body.w-idle .w-controls:not(:focus-within
 body.w-idle .w-stage { cursor: none; }
 body.w-running .w-top { z-index: 60; }
 .w-info { position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.5rem); width: min(26rem, calc(100vw - 2rem));
-  max-height: 70vh; overflow: auto; background: rgba(16,23,19,.97); border: 1px solid var(--w-line); padding: 1.25rem 1.25rem .75rem; font-size: .8125rem; }
+  max-height: 70vh; overflow: auto; background: rgba(20,27,41,.97); border: 1px solid var(--w-line); padding: 1.25rem 1.25rem .75rem; font-size: .8125rem; }
 .w-info dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 1rem 0; }
 .w-info dt { color: var(--w-muted); }
 .w-info dd { margin: 0; overflow-wrap: anywhere; }
