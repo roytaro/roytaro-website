@@ -1,5 +1,5 @@
 {
-  "asset_set_version": "2026-12-b",
+  "asset_set_version": "2026-12-c",
   "algorithm_compat": "0.1.x",
   "light_sources": [
     {
@@ -961,6 +961,411 @@
         0.46
       ],
       "fragment_group": "d05",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d06",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_06_scan_1.webp",
+      "source_work_id": "d06",
+      "source_label_en": "Drawing 6",
+      "source_label_ja": "ドローイング 6",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d06",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d07",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_07_scan_1-2.webp",
+      "source_work_id": "d07",
+      "source_label_en": "Drawing 7",
+      "source_label_ja": "ドローイング 7",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d07",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d08",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_08_scan_2.webp",
+      "source_work_id": "d08",
+      "source_label_en": "Drawing 8",
+      "source_label_ja": "ドローイング 8",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d08",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d09",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_09_scan_2-2.webp",
+      "source_work_id": "d09",
+      "source_label_en": "Drawing 9",
+      "source_label_ja": "ドローイング 9",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d09",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d10",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_10_scan-2.webp",
+      "source_work_id": "d10",
+      "source_label_en": "Drawing 10",
+      "source_label_ja": "ドローイング 10",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d10",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d11",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_11_scan-3.webp",
+      "source_work_id": "d11",
+      "source_label_en": "Drawing 11",
+      "source_label_ja": "ドローイング 11",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d11",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d12",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_12_scan_4.webp",
+      "source_work_id": "d12",
+      "source_label_en": "Drawing 12",
+      "source_label_ja": "ドローイング 12",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d12",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d13",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_13_scan_5.webp",
+      "source_work_id": "d13",
+      "source_label_en": "Drawing 13",
+      "source_label_ja": "ドローイング 13",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d13",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d14",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_14_scan_6.webp",
+      "source_work_id": "d14",
+      "source_label_en": "Drawing 14",
+      "source_label_ja": "ドローイング 14",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d14",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d15",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_15_scan_7.webp",
+      "source_work_id": "d15",
+      "source_label_en": "Drawing 15",
+      "source_label_ja": "ドローイング 15",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d15",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d16",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_16_scan_8.webp",
+      "source_work_id": "d16",
+      "source_label_en": "Drawing 16",
+      "source_label_ja": "ドローイング 16",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d16",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d17",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_17_scan_9.webp",
+      "source_work_id": "d17",
+      "source_label_en": "Drawing 17",
+      "source_label_ja": "ドローイング 17",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d17",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d18",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_18_scan_10.webp",
+      "source_work_id": "d18",
+      "source_label_en": "Drawing 18",
+      "source_label_ja": "ドローイング 18",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d18",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d19",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_19_scan_11.webp",
+      "source_work_id": "d19",
+      "source_label_en": "Drawing 19",
+      "source_label_ja": "ドローイング 19",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d19",
+      "credit": "Roy Taro",
+      "approval": "artist-approved",
+      "permitted_transforms": [
+        "scale",
+        "opacity",
+        "layer-order",
+        "position",
+        "light-tint"
+      ]
+    },
+    {
+      "id": "d20",
+      "asset_type": "drawing",
+      "file_path": "assets/worlding/drawing_20_scan_12.webp",
+      "source_work_id": "d20",
+      "source_label_en": "Drawing 20",
+      "source_label_ja": "ドローイング 20",
+      "palette": [],
+      "opacity_range": [
+        0.55,
+        1
+      ],
+      "scale_range": [
+        0.18,
+        0.46
+      ],
+      "fragment_group": "d20",
       "credit": "Roy Taro",
       "approval": "artist-approved",
       "permitted_transforms": [
