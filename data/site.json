@@ -35,19 +35,19 @@
       "id": "works",
       "path": "works/",
       "label_en": "Works",
-      "label_ja": "作品"
+      "label_ja": "Works"
     },
     {
       "id": "exhibitions",
       "path": "exhibitions/",
       "label_en": "Exhibitions",
-      "label_ja": "展覧会"
+      "label_ja": "Exhibitions"
     },
     {
       "id": "poetry",
       "path": "poetry/",
       "label_en": "Poetry",
-      "label_ja": "詩"
+      "label_ja": "Poetry"
     },
     {
       "id": "worlding",
@@ -66,7 +66,7 @@
       "id": "contact",
       "path": "contact/",
       "label_en": "Contact",
-      "label_ja": "連絡先"
+      "label_ja": "Contact"
     }
   ],
   "contact_links": [
