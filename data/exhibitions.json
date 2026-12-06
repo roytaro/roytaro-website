@@ -1054,10 +1054,16 @@
         "en",
         "ja"
       ],
-      "description_en": null,
-      "description_ja": null,
-      "description_source_en": null,
-      "description_source_ja": null,
+      "description_en": [
+        "For this exhibition, Taro considered the different ways Mount Takakura can be seen, taking his own position as a visitor to Hirono as a starting point. Research into local legends, photography and sketches informed the works.",
+        "In collaborative workshops, he created conditions for participants to communicate through their own expressions, intervening with technical suggestions only when needed. The resulting landscapes bring those individual perspectives together."
+      ],
+      "description_ja": [
+        "本展示では、広野の外から訪れた作家自身の視点を起点として、高倉山をめぐる多様な見方を考察しました。土地の伝説を調べ、写真やスケッチによって山と町の風景を記録し、作品へと展開しています。",
+        "共同制作では、参加者同士の表現が呼応する場をつくり、必要な場合にのみ技法について助言しました。それぞれの視点が重なり、新しい風景が生まれることを目指しています。"
+      ],
+      "description_source_en": "https://www.roytaro.com/artist-in-residence/hirono-air-2025",
+      "description_source_ja": "https://www.roytaro.com/artist-in-residence/hirono-air-2025",
       "texts": [],
       "artwork_ids": [
         "w12",
@@ -1079,7 +1085,35 @@
       "events": [],
       "images": [],
       "credit": null,
-      "verify_before_publish": "EN portfolio: 2025–26; JA CV and current site: 2025."
+      "verify_before_publish": "EN portfolio: 2025–26; JA CV and current site: 2025.",
+      "archive_additional_works": [
+        {
+          "en": "The Eye of Mountain",
+          "ja": "山の目 | The Eye of Mountain",
+          "mediumEn": "Crayon, paper, photographs",
+          "mediumJa": "クレヨン、紙、写真",
+          "size": "300 × 110 cm",
+          "enText": "Children at a local community center worked in small groups, interpreting photographs of Mount Takakura through drawings made with beeswax and rice-flour crayons. Their drawings and the photographs form a composite landscape.",
+          "jaText": "児童館の子どもたちが少人数のグループに分かれ、高倉山で撮影された写真を蜜蝋・米粉クレヨンで描きました。写真と絵を組み合わせ、山をめぐる複数の風景を構成しています。"
+        },
+        {
+          "en": "Collective Landscape",
+          "ja": "それぞれの風景 | Collective Landscape",
+          "mediumEn": "Acrylic on canvas",
+          "mediumJa": "アクリル絵の具、キャンバス",
+          "size": "250 × 140 cm",
+          "enText": "Participants in a live painting session at Marginal Art Fair in Hirono added their own responses to Taro’s painting of the Asami River estuary. The work holds the distinct perspectives of visitors to the town alongside one another.",
+          "jaText": "余白のアートフェア広野で行った参加型ライブペインティング。Taroによる浅見川河口の風景を起点に、町外から訪れた作家を含む参加者がそれぞれの視点を画面に重ねました。"
+        },
+        {
+          "en": "Morning Star — Poetry and Sound",
+          "ja": "サウンド：詩『夜明けの星 | Morning Star』",
+          "mediumEn": "Poetry reading and music",
+          "mediumJa": "詩の朗読・音楽",
+          "enText": "COMNAL performed a reading of poetry written during Taro’s walks in Hirono, combining voice, koto and piano. The recording was presented on headphones as a continuous loop.",
+          "jaText": "広野を歩きながら書いた詩を、COMNALが朗読・箏・ピアノによるパフォーマンスとして展開。展示ではヘッドフォンによるループ再生で紹介されました。"
+        }
+      ]
     },
     {
       "id": "jade-sea-2024",
