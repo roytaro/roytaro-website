@@ -1113,7 +1113,27 @@
           "enText": "COMNAL performed a reading of poetry written during Taro’s walks in Hirono, combining voice, koto and piano. The recording was presented on headphones as a continuous loop.",
           "jaText": "広野を歩きながら書いた詩を、COMNALが朗読・箏・ピアノによるパフォーマンスとして展開。展示ではヘッドフォンによるループ再生で紹介されました。"
         }
-      ]
+      ],
+      "archive_media": {
+        "process": [
+          "assets/hirono-air/work-in-progress-02.jpg"
+        ],
+        "works": {
+          "eye-of-mountain": [
+            "assets/hirono-air/eye-of-mountain-01.jpg",
+            "assets/hirono-air/eye-of-mountain-02.jpg",
+            "assets/hirono-air/eye-of-mountain-03.jpg"
+          ],
+          "collective-landscape": [
+            "assets/hirono-air/collective-landscape-01.jpg",
+            "assets/hirono-air/collective-landscape-02.jpg",
+            "assets/hirono-air/collective-landscape-03.jpg"
+          ],
+          "morning-star": [
+            "assets/hirono-air/morning-star-01.jpg"
+          ]
+        }
+      }
     },
     {
       "id": "jade-sea-2024",
