@@ -59,8 +59,8 @@
     {
       "id": "about",
       "path": "about/",
-      "label_en": "About",
-      "label_ja": "略歴"
+      "label_en": "CV",
+      "label_ja": "CV"
     },
     {
       "id": "contact",
