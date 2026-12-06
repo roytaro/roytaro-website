@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.1.2';
+  var ALGORITHM_VERSION = '0.1.3';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -324,7 +324,7 @@
   function drawPoem(ctx, s, U) {
     var p = s.poem, box = s.poemBox, fs = Math.round(clamp(s.poemSize * U, 14, 28));
     var ink = s.groundLight ? 'rgba(32,33,31,0.9)' : 'rgba(232,238,232,0.92)';
-    ctx.font = '300 ' + fs + 'px "Roboto Condensed","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
+    ctx.font = '300 ' + fs + 'px "Inter","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
     ctx.fillStyle = ink; ctx.textBaseline = 'top';
     ctx.shadowColor = s.groundLight ? 'rgba(236,232,220,0.85)' : 'rgba(16,23,19,0.85)'; ctx.shadowBlur = fs * 0.6;
     var lh = fs * s.poemLineH;
@@ -480,7 +480,7 @@
         if (!document.fonts || !document.fonts.load) return;
         var poemText = LIB.poems.map(function(p) { return p.text || JSON.stringify(p); }).join(' ');
         return Promise.race([Promise.all([
-          document.fonts.load('300 24px "Roboto Condensed"', poemText),
+          document.fonts.load('300 24px "Inter"', poemText),
           document.fonts.load('300 24px "Noto Sans JP"', poemText)
         ]).catch(function () {}), new Promise(function(resolve) { setTimeout(resolve, 3500); })]);
       }).then(function () {
