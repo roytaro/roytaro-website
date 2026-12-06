@@ -1132,6 +1132,9 @@
           "morning-star": [
             "assets/hirono-air/morning-star-01.jpg"
           ]
+        },
+        "audio": {
+          "morning-star": "assets/hirono-air/morning_star_1026_03.m4a"
         }
       }
     },
