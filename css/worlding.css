@@ -37,7 +37,7 @@ a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px
 
 .w-stage { position: fixed; inset: 0; background: var(--w-bg); }
 .w-stage[hidden] { display: none; }
-#w-canvas { display: block; width: 100%; height: 100%; }
+#w-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
 .w-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; color: var(--w-muted); font-size: .9375rem; text-align: center; max-width: 80vw; }
 .w-status:empty { display: none; }
 .w-controls { position: absolute; left: clamp(1rem, 3vw, 2.5rem); bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: .25rem .4rem;
@@ -91,3 +91,6 @@ html[lang="en"] .w-law-copy[lang="ja"], html[lang="ja"] .w-law-copy[lang="en"] {
 @media (max-height: 420px) {
   .w-law { max-height: calc(100vh - 6rem); max-height: calc(100dvh - 6rem); }
 }
+
+.w-swipe-hint { display: none; }
+@media (pointer: coarse) { .w-swipe-hint { display: block; margin: .5rem 0 0; } }
