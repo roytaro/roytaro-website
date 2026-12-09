@@ -21,6 +21,8 @@ User-agent: __usage_ai-training
 Disallow: /
 Allow: /exhibitions
 Allow: /ja/exhibitions
+Allow: /zh-hant/exhibitions
+Allow: /zh-hant/about
 Allow: /about
 Allow: /ja/about
 Allow: /cv
@@ -43,8 +45,10 @@ User-agent: Meta-ExternalFetcher
 Allow: /
 Disallow: /poetry
 Disallow: /ja/poetry
+Disallow: /zh-hant/poetry
 Disallow: /worlding
 Disallow: /ja/worlding
+Disallow: /zh-hant/worlding
 Disallow: /assets/worlding/
 Disallow: /data/poems.json
 Disallow: /data/worlding

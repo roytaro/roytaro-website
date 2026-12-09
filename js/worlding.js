@@ -18,7 +18,9 @@
   var ALGORITHM_VERSION = '0.7.0';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
-  var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
+  var LANG = params.get('lang') === 'zh-hant' ? 'zh-Hant' : params.get('lang') === 'ja' ? 'ja' : 'en';
+  // The Chinese interface uses the existing English poetry corpus exclusively.
+  var POEM_LANG = LANG === 'zh-Hant' ? 'en' : LANG;
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ------------------------------------------------------------ Interface text */
@@ -52,12 +54,16 @@
       modes: { dense: '密', sparse: '疎', silence: '静止' },
       describe: function (s) { return '世界の状態 ' + (s.index + 1) + '。光：' + s.light.label_ja + '。絵画の断片 ' + s.elements.length + '点' + (s.sun ? '、翡翠の太陽があらわれている' : '') + (s.scene&&!s.scene.showPoem?'。詩は現れていない。':'。詩：' + s.poem.lines.join(' / ')); } }
   };
+  UI['zh-Hant'] = {"skip":"跳至內容","langSwitch":"JP","enter":"Enter","back":"返回作品檔案","newState":"下一個","pause":"暫停","resume":"繼續","play":"播放","fullscreen":"全螢幕","exitFull":"離開全螢幕","info":"資訊","exit":"離開","closeLaw":"關閉","copy":"複製此狀態的連結","copied":"已複製。","loading":"正在收集素材…","failed":"無法載入繪畫與素描片段。將以詩與光繼續。","nocanvas":"此瀏覽器無法顯示 Worlding。可在 Works 瀏覽作品。","intro1":"自動生成計畫。Roy Taro 的繪畫與素描片段、詩句在變化的光線下重新結合，每次造訪都會浮現不同的圖像。","intro2":"所有圖像均源自既有繪畫與素描。詩句僅以英文呈現，取自藝術家的英文原句及既有的日文詩歌英文輔助翻譯。最後一行由這些詞彙與環境條件重新組合而成。","swipeHint":"向左滑動畫面，即可前往下一個狀態。","intro3":"靜止的畫面，無聲。新的狀態不時浮現，可隨時暫停。","note":"構圖隨畫面長寬比而變化。相同的種子、狀態編號與環境資訊，在相同長寬比及詩歌語言下可重現相同配置。","seed":"種子","state":"狀態","algorithm":"演算法","assets":"素材組","light":"光","fragments":"視覺素材","poem":"詩","mode":"節奏","none":"—","undated":"日期不詳","modes":{"dense":"密","sparse":"疏","silence":"靜止"}};
+  UI['zh-Hant'].describe = function(s){return '世界狀態 '+(s.index+1)+'。光：'+s.light.label_en+'。視覺素材 '+s.elements.length+' 件'+(s.scene&&!s.scene.showPoem?'。此狀態沒有詩。':'。詩：'+s.poem.lines.join(' / '));};
   var t = UI[LANG];
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i18n]').forEach(function (el) { var k = el.getAttribute('data-i18n'); if (t[k]) el.textContent = t[k]; });
   document.querySelectorAll('[data-href-' + LANG + ']').forEach(function (el) { el.setAttribute('href', el.getAttribute('data-href-' + LANG)); });
   var langLink = document.querySelector('.w-lang');
   if (langLink) { langLink.setAttribute('href', LANG === 'ja' ? '?lang=en' : '?lang=ja'); langLink.setAttribute('lang', LANG === 'ja' ? 'en' : 'ja'); }
+  var zhLink=document.getElementById('w-lang-zh'),enLink=document.getElementById('w-lang-en'); if(zhLink)zhLink.hidden=LANG==='zh-Hant'; if(enLink)enLink.hidden=LANG!=='zh-Hant';
+  if(LANG==='zh-Hant'){document.getElementById('w-law-btn').textContent='法則';}
   if (LANG === 'ja') document.title = 'Worlding — Roy Taro';
 
   /* ------------------------------------------------------------ Random */
@@ -101,11 +107,11 @@
   var LIB = { assets: [], lights: [], poems: [], works: {}, images: {}, assetSet: '', loadedImages: 0 };
   function getJSON(path) { return fetch(ROOT + path, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(path); return r.json(); }); }
   function loadLibrary(onProgress) {
-    return Promise.all([getJSON('data/worlding-assets.json'), getJSON('data/poems.json'), getJSON('data/works.json').catch(function () { return { works: [] }; }), LANG==='en'?getJSON('data/worlding-poems-en.json').catch(function(){return {translations:[]};}):Promise.resolve({translations:[]})])
+    return Promise.all([getJSON('data/worlding-assets.json'), getJSON('data/poems.json'), getJSON('data/works.json').catch(function () { return { works: [] }; }), POEM_LANG==='en'?getJSON('data/worlding-poems-en.json').catch(function(){return {translations:[]};}):Promise.resolve({translations:[]})])
       .then(function (res) {
         LIB.assets = res[0].assets.filter(function (a) { return a.asset_type === 'painting-fragment' || a.asset_type === 'drawing'; });
         LIB.lights = res[0].light_sources; LIB.assetSet = res[0].asset_set_version;
-        LIB.poems = prepareCorpus(res[1].poems,res[3].translations,LANG);
+        LIB.poems = prepareCorpus(res[1].poems,res[3].translations,POEM_LANG);
         res[2].works.forEach(function (w) { LIB.works[w.id] = w; });
         return Promise.all(LIB.assets.map(function (a) {
           return new Promise(function (resolve) {
@@ -1005,7 +1011,7 @@
     for(var i=0;i<n;i++){var a=paints.splice(Math.floor(r()*paints.length),1)[0];ids.push(a.id);colors=colors.concat(a.palette.slice(0,2));}
     if(!colors.length)colors=[s.light.color,s.ground];
     var lex=poeticVocabulary(LIB.poems.filter(function(p){return p.sourceKind!=='ai_translation';}));
-    var pool=(LANG==='ja'?lex.jaN.filter(function(w){return !/[\sの]/.test(w);}):lex.enN.filter(function(w){return /^[a-z]+$/i.test(w);}));
+    var pool=(POEM_LANG==='ja'?lex.jaN.filter(function(w){return !/[\sの]/.test(w);}):lex.enN.filter(function(w){return /^[a-z]+$/i.test(w);}));
     // Original-corpus vocabulary only; the standard loaded corpus has ample nouns.
     var word=pool.length?pick(r,pool):null;
     return {type:'chromatic-mandala',word:word,colors:colors,assetIds:ids,rings:6+Math.floor(r()*4),sectors:pick(r,[6,8,10,12]),phase:r()*Math.PI*2,scale:range(r,.34,.43),seed:Math.floor(r()*4294967296)};
@@ -1015,7 +1021,7 @@
     s.scene={structure:'radial',primary:'none',secondary:null,recurrence:null,absence:null,showPoem:true,cost:0};
     s.composition='ordered';s.mode='silence';s.elements=[];s.displayElements=[];s.lines=[];s.sun=null;s.paintTraces=[];s.paintHybrids=[];s.transferField=null;s.linePlane=null;s.density=.34;
     s.sceneArchive=(prev&&prev.sceneArchive||[]).filter(function(a){return s.index-a.index<=48;}).slice(-12);
-    s.poem={id:'mandala-'+s.index,date:null,lines:s.rare.word?[s.rare.word]:[],generatedLine:null,quotedLines:s.rare.word?[s.rare.word]:[],sourceKind:'original',ja:LANG==='ja',form:null,spacing:{offsets:[0],units:1,gap:0},vertical:false};
+    s.poem={id:'mandala-'+s.index,date:null,lines:s.rare.word?[s.rare.word]:[],generatedLine:null,quotedLines:s.rare.word?[s.rare.word]:[],sourceKind:'original',ja:POEM_LANG==='ja',form:null,spacing:{offsets:[0],units:1,gap:0},vertical:false};
     s.poemBox={x:s.W*.5,y:.5,w:0,h:0};s.poemSize=.02;s.poemLineH=1;
     s.hold=REDUCED?60000:26000;s.transition=REDUCED?'cut':'dissolve';s.tint=0;
     return s;
@@ -1155,7 +1161,7 @@
     // Poem selection (line / stanza / whole short poem). Avoid repeating the previous poem.
     var poems = LIB.poems.filter(function (p) { return !prev || p.id !== prev.poem.id; });
     if(!poems.length)poems=LIB.poems;
-    var P = selectPoem(r,poems,LANG), st = pick(r, P.stanzas), lines;
+    var P = selectPoem(r,poems,POEM_LANG), st = pick(r, P.stanzas), lines;
     if (st.length <= 6) lines = st.slice();
     else { var n = 2 + Math.floor(r() * 4), start = Math.floor(r() * (st.length - n + 1)); lines = st.slice(start, start + n); }
     var quoted=lines.length>1?lines.slice(0,-1):lines.slice(),sourceLast=lines[lines.length-1];
@@ -1950,9 +1956,9 @@
     canvas.setAttribute('aria-label', t.describe(s));
     var poemEl = document.getElementById('w-poem-text');
     var shown=s.scene&&!s.scene.showPoem?[]:s.poem.lines.slice();if(s.poem.spacing&&s.poem.spacing.gap>0.55&&shown.length>1)shown.splice(shown.length-1,0,'');
-    poemEl.textContent = shown.length?shown.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated):(LANG==='ja'?'この状態では詩は現れません。':'No poem appears in this state.');
-    if(shown.length&&s.poem.sourceKind==='ai_translation')poemEl.textContent+='\n(Quoted lines: AI-assisted English translation of the artist’s Japanese poem)';
-    if(shown.length&&s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the English corpus and environmental conditions)');
+    poemEl.textContent = shown.length?shown.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated):(LANG==='zh-Hant'?'此狀態沒有詩。':LANG==='ja'?'この状態では詩は現れません。':'No poem appears in this state.');
+    if(shown.length&&s.poem.sourceKind==='ai_translation')poemEl.textContent+='\n'+(LANG==='zh-Hant'?'（引用詩句：藝術家日文詩歌的既有 AI 輔助英文翻譯）':'(Quoted lines: AI-assisted English translation of the artist’s Japanese poem)');
+    if(shown.length&&s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='zh-Hant'?'（最後一行：依英文語料與環境條件重新組合）':LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the English corpus and environmental conditions)');
     var titles = s.elements.map(function (e) {
       var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : (LANG === 'ja' ? e.asset.source_label_ja : e.asset.source_label_en) || e.asset.source_work_id;
     }).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -1982,11 +1988,12 @@
     if(s.poem.generatedLine)rows.push([ja?'詩の環境法則':'Poetic climate',ja?'神津島：動詞／八方池：長さ／竹富島：結合／広野町：名詞':'Kozushima: verbs / Happo: length / Taketomi: connections / Hirono: nouns']);
     rows.push([ja?'背景色彩':'Color field',ja?phaseNames[hp.phase]+' / '+weatherNames[hp.weather]:(hp.phase+' / '+hp.weather)]);
     rows.push([ja?'背景｜福島県広野町':'Background | Hirono, Fukushima',h?(h.temperature+' °C · '+(ja?'雲量 ':'Cloud ')+h.cloud+'% · '+(ja?'降水 ':'Precip. ')+h.precipitation+' mm · '+h.wind+' m/s / '+h.time+' JST'):(ja?'未取得・仮の色面':'Unavailable — fallback palette')]);
+    if(LANG==='zh-Hant'){var zhInfo={"Painterly refinement":"繪畫性調整","Rare phenomenon":"稀有現象","Chromatic mandala":"色彩曼陀羅","Spatial structure":"空間結構","Scene phenomena":"生成現象","Solar elevation | Mount Myogi":"太陽高度｜妙義山","Myogi field":"妙義山的力","Lunar phase | Approx.":"月相｜約略值","Sea level | Offshore Enoshima (model)":"潮位｜江之島外海（模型）","Wind | Kozushima":"風｜神津島","Surface pressure | Happo Pond":"地表氣壓｜八方池","Precipitation | Taketomi":"降水量｜竹富島","Material variation":"素材變化","Painting material states":"繪畫物質狀態","Poetic climate":"詩的環境法則","Color field":"背景色彩","Background | Hirono, Fukushima":"背景｜福島廣野町","Environmental data":"環境資料","Tidal model":"潮位模型","Unavailable — no effect":"未取得・無作用","Unavailable — fallback palette":"未取得・備用色盤","Kozushima: verbs / Happo: length / Taketomi: connections / Hirono: nouns":"神津島：動詞／八方池：長度／竹富島：連結／廣野町：名詞"};rows=rows.map(function(r){return [zhInfo[r[0]]||r[0],zhInfo[r[1]]||r[1]];});}
     var dl = document.getElementById('w-info-list'); dl.textContent = '';
     rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
     var dt=document.createElement('dt'),dd=document.createElement('dd'),source=document.createElement('a');
-    dt.textContent=ja?'環境データ':'Environmental data';source.href='https://open-meteo.com/';source.textContent='Open-Meteo';source.target='_blank';source.rel='noopener noreferrer';dd.appendChild(source);dd.appendChild(document.createTextNode(ja?'（モデル推定値・広野町は通常入場時と約15分ごとに更新、共有URLは固定、CC BY 4.0）':' (model estimates; Hirono refreshes about every 15 minutes on live visits; shared links fixed; CC BY 4.0)'));dl.appendChild(dt);dl.appendChild(dd);
-    var mt=document.createElement('dt'),md=document.createElement('dd'),ma=document.createElement('a');mt.textContent=ja?'潮位モデル':'Tidal model';ma.href='https://open-meteo.com/en/docs/marine-weather-api';ma.target='_blank';ma.rel='noopener noreferrer';ma.textContent='Open-Meteo Marine / Meteo-France SMOC';md.appendChild(ma);md.appendChild(document.createTextNode(ja?'（EU Copernicus Marine Service Information。沿岸の推定値、実測ではない）':' (EU Copernicus Marine Service Information; coastal model estimates, not gauge observations)'));dl.appendChild(mt);dl.appendChild(md);
+    dt.textContent=LANG==='zh-Hant'?'環境資料':ja?'環境データ':'Environmental data';source.href='https://open-meteo.com/';source.textContent='Open-Meteo';source.target='_blank';source.rel='noopener noreferrer';dd.appendChild(source);dd.appendChild(document.createTextNode(ja?'（モデル推定値・広野町は通常入場時と約15分ごとに更新、共有URLは固定、CC BY 4.0）':' (model estimates; Hirono refreshes about every 15 minutes on live visits; shared links fixed; CC BY 4.0)'));dl.appendChild(dt);dl.appendChild(dd);
+    var mt=document.createElement('dt'),md=document.createElement('dd'),ma=document.createElement('a');mt.textContent=LANG==='zh-Hant'?'潮位模型':ja?'潮位モデル':'Tidal model';ma.href='https://open-meteo.com/en/docs/marine-weather-api';ma.target='_blank';ma.rel='noopener noreferrer';ma.textContent='Open-Meteo Marine / Meteo-France SMOC';md.appendChild(ma);md.appendChild(document.createTextNode(ja?'（EU Copernicus Marine Service Information。沿岸の推定値、実測ではない）':' (EU Copernicus Marine Service Information; coastal model estimates, not gauge observations)'));dl.appendChild(mt);dl.appendChild(md);
   }
   function present(i, forceCut) {
     cancelAnimationFrame(anim); clearTimeout(holdTimer);
@@ -2101,7 +2108,7 @@
     law = document.getElementById('w-law'); lawBtn = document.getElementById('w-law-btn'); lawClose = document.getElementById('w-law-close');
     var lawTitle = document.getElementById('w-law-title-' + LANG);
     law.setAttribute('aria-labelledby',lawTitle.id);
-    lawClose.setAttribute('aria-label',LANG==='ja'?'世界の生成法則を閉じる':'Close Law');
+    lawClose.setAttribute('aria-label',LANG==='zh-Hant'?'關閉世界生成法則':LANG==='ja'?'世界の生成法則を閉じる':'Close Law');
     function setLaw(open,restoreFocus){
       if(open){info.hidden=true;infoBtn.setAttribute('aria-expanded','false');law.scrollTop=0;}
       law.hidden=!open;lawBtn.setAttribute('aria-expanded',String(open));wake();
@@ -2149,7 +2156,7 @@
       if (document.fullscreenElement) { document.exitFullscreen(); }
     });
     document.getElementById('w-copy').addEventListener('click', function () {
-      var url = location.origin + location.pathname + (LANG === 'ja' ? '?lang=ja' : '') + '#seed=' + seed + '&state=' + index + envHash();
+      var url = location.origin + location.pathname + (LANG === 'zh-Hant' ? '?lang=zh-hant' : LANG === 'ja' ? '?lang=ja' : '') + '#seed=' + seed + '&state=' + index + envHash();
       var done = function () { document.getElementById('w-copied').textContent = t.copied; };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt('', url); }); else prompt('', url);
     });

@@ -165,3 +165,5 @@ html[lang="en"] .w-footer .w-controls a {
 @media (prefers-reduced-motion: reduce) {
   .w-footer .w-controls button, .w-footer .w-controls a { transition: none; }
 }
+
+html:not([lang="zh-Hant"]) .w-law-copy[lang="zh-Hant"],html[lang="zh-Hant"] .w-law-copy:not([lang="zh-Hant"]){display:none}html[lang="zh-Hant"] body{line-height:1.85}#w-lang-zh,#w-lang-en{font-size:.85rem;padding:.35rem .3rem}#w-lang-zh[hidden],#w-lang-en[hidden]{display:none!important}

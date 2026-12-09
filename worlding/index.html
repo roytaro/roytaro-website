@@ -12,15 +12,15 @@
 <meta property="og:description" content="A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.">
 <meta property="og:url" content="https://www.roytaro.com/worlding/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../css/worlding.css?v=20261209-compact-controls">
-<script src="../js/worlding.js?v=20261209-painterly-refinement" defer></script>
+<link rel="stylesheet" href="../css/worlding.css?v=20261210-zh-hant">
+<script src="../js/worlding.js?v=20261210-zh-hant" defer></script>
 </head>
 <body>
 <a class="skip" href="#w-intro" data-i18n="skip">Skip to content</a>
 <header class="w-top">
-  <a class="w-home" href="../" data-href-en="../" data-href-ja="../ja/">ROY TARO</a>
+  <a class="w-home" href="../" data-href-en="../" data-href-ja="../ja/" data-href-zh-Hant="../zh-hant/">ROY TARO</a>
   <span class="w-name">Worlding</span>
-  <a class="w-lang" href="?lang=ja" data-i18n="langSwitch" lang="ja">JP</a>
+  <a id="w-lang-en" href="?lang=en" lang="en" hidden>EN</a><a class="w-lang" href="?lang=ja" data-i18n="langSwitch" lang="ja">JP</a><a id="w-lang-zh" href="?lang=zh-hant" lang="zh-Hant">中文</a>
 </header>
 
 <main id="w-intro" class="w-intro" tabindex="-1">
@@ -31,7 +31,7 @@
     </div>
   <p><button type="button" class="w-enter" id="w-enter" data-i18n="enter">Enter</button></p>
   <p class="w-small w-swipe-hint" data-i18n="swipeHint">Swipe left on the image to move to the next state.</p>
-  <p class="w-back"><a href="../" data-href-en="../" data-href-ja="../ja/" data-i18n="back">Return to the archive</a></p>
+  <p class="w-back"><a href="../" data-href-en="../" data-href-ja="../ja/" data-href-zh-Hant="../zh-hant/" data-i18n="back">Return to the archive</a></p>
   <noscript><p class="w-small">Worlding needs JavaScript. The paintings and poems it uses can be seen in <a href="../works/">Works</a> and <a href="../poetry/">Poetry</a>.</p></noscript>
 </main>
 
@@ -46,7 +46,7 @@
     <button type="button" id="w-full" data-i18n="fullscreen">Full screen</button>
     <button type="button" id="w-law-btn" aria-expanded="false" aria-controls="w-law">Law</button>
     <button type="button" id="w-info-btn" aria-expanded="false" aria-controls="w-info" data-i18n="info">Info</button>
-    <a id="w-exit" href="../" data-href-en="../" data-href-ja="../ja/" data-i18n="exit">Exit</a>
+    <a id="w-exit" href="../" data-href-en="../" data-href-ja="../ja/" data-href-zh-Hant="../zh-hant/" data-i18n="exit">Exit</a>
     </div>
   </div>
   <aside class="w-law" id="w-law" hidden aria-labelledby="w-law-title-en">
@@ -91,6 +91,18 @@
       <h3>稀少現象</h3>
       <p>数百状態に一度、色彩曼荼羅が出現する。色彩は作家の絵画から採集され、曼荼羅の中央には詩の一語だけが僅かに読める濃さで残される。</p>
       <p>異なる風景の生成条件が重なり合うことで、地球上のどこにも存在しない新たな風景が生まれる。</p></div>
+<div class="w-law-copy" lang="zh-Hant"><h2 id="w-law-title-zh-Hant" tabindex="-1">世界的生成法則</h2>
+<p>Worlding 的視覺圖像與詩，依據地球上不同地點的氣象資訊、太陽高度、月相與潮汐生成。藝術家為各地的自然條件賦予獨特的生成法則。</p>
+<h3>神津島（東京都・伊豆群島）</h3><p>風速與風向改變繪畫及素描片段的移動方向與運動強度，以及詩中動詞的出現機率。</p>
+<h3>八方池（長野縣・白馬）</h3><p>海拔約2,060公尺的八方池之氣壓，改變畫面形體的密度與間距，以及詩的最後一行長度。</p>
+<h3>竹富島（沖繩縣・八重山群島）</h3><p>降水量改變繪畫片段的輪廓、線條的生成，以及詩中詞語相互連結的方式。</p>
+<h3>廣野町（福島縣）</h3><p>太陽高度、雲量、氣溫等氣象條件，改變令人聯想到天空與海洋的背景色彩，以及詩中名詞的出現機率。</p>
+<h3>妙義山（群馬縣）</h3><p>透過親身體驗妙義山，藝術家意識到重力與垂直性。此處融入一項生成法則：妙義山當下的太陽高度會改變畫面光源的位置與強度。</p>
+<h3>江之島（神奈川縣）</h3><p>江之島外海的潮汐改變形體的顯露與沉降。退潮時，隱藏的片段浮現；漲潮時，部分形體沉入背景。潮汐的漲退如同這個世界的呼吸。潮位使用外海海洋模型的估算值，而非港口實測值。</p>
+<p>這些都是藝術家親身走訪、透過繪畫與詩歌創作接觸風景的地方。從各地採集的自然條件，跨越地理隔閡，共存於同一畫面。</p>
+<h3>月亮</h3><p>夜晚依月相而有淡淡的光霧進入畫面。接近滿月時，光霧增強，繪畫與素描的輪廓略為柔和。月亮週期也影響詩的間隔、省略與反覆。月相為約略計算，並非重現當地實際可見的月亮。</p>
+<h3>稀有現象</h3><p>每數百個狀態，可能出現一次色彩曼陀羅。色彩取自藝術家的畫作，曼陀羅中央僅留下一個詩中的詞語，淡至幾乎無法辨讀。</p>
+<p>不同風景的生成條件相互重疊，從而誕生一片在地球任何地方都不存在的新風景。</p></div>
   </aside>
   <aside class="w-info" id="w-info" hidden>
     <div class="w-info-poem" id="w-poem-text"></div>

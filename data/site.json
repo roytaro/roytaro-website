@@ -5,7 +5,8 @@
   "default_language": "en",
   "supported_languages": [
     "en",
-    "ja"
+    "ja",
+    "zh-Hant"
   ],
   "base_url": "https://www.roytaro.com",
   "preview_url": "https://roytaro.github.io/roytaro-website",
@@ -47,7 +48,10 @@
       "id": "poetry",
       "path": "poetry/",
       "label_en": "Poetry",
-      "label_ja": "Poetry"
+      "label_ja": "Poetry",
+      "excluded_languages": [
+        "zh-Hant"
+      ]
     },
     {
       "id": "worlding",
@@ -177,5 +181,6 @@
       "from": "previous-site/",
       "to": ""
     }
-  ]
+  ],
+  "worlding_poetry_language_zh_hant": "en"
 }
