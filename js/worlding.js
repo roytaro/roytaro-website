@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.5.2. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.5.3. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.5.2';
+  var ALGORITHM_VERSION = '0.5.3';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -968,7 +968,7 @@
     }
     s.poemBox = bestP; s.poemSize = fs; s.poemLineH = lineH;
 
-    // Rule 8 — the Jade Sun is not a fixed sign: it appears only under jade light, in open space.
+    // Rule 8 — the Jade Sun appears under jade light, in open space, in varying optical phases.
     s.sun = null;
     var canSun = s.light.id === 'jade' && (fr2 > 0.3 || s.mode === 'silence');
     if (canSun && r() < (s.mode === 'silence' ? 0.95 : 0.7)) {
@@ -983,6 +983,7 @@
         if(bs===null || sunScore>bsv){bsv=sunScore;bs=[cx2,cy2];}
       }
       s.sun = { x: bs[0], y: bs[1], r: rad, behind: r() < 0.6, color: s.groundLight ? '#2F8F6C' : '#3FAE86' };
+      s.sun.layers=jadeLayers(seed,index,ENV,REDUCED,prev&&prev.sun&&prev.sun.layers);
     }
     s.tint = range(r, 0.14, 0.34);
     s.hold = REDUCED ? 60000 : (s.mode === 'silence' ? range(r, 9000, 14000) : range(r, 15000, 28000));
@@ -1289,11 +1290,103 @@
     fctx.globalCompositeOperation='source-over';
     ctx.drawImage(feather,x,y,w,h);
   }
-  function drawSun(ctx, s, U) {
-    var x = s.sun.x * U, y = s.sun.y * U, rr = s.sun.r * U;
-    var g = ctx.createRadialGradient(x, y, rr * 0.15, x, y, rr * 1.6);
-    g.addColorStop(0, rgba(s.sun.color, 0.95)); g.addColorStop(0.55, rgba(s.sun.color, 0.78)); g.addColorStop(0.62, rgba(s.sun.color, 0.22)); g.addColorStop(1, rgba(s.sun.color, 0));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr * 1.6, 0, Math.PI * 2); ctx.fill();
+  /* Jade optical phases — bounded, deterministic, drawn once per state. */
+  var JADE_MODES=['soft-blur','grain-cloud','dot-ring','broken-arc','multi-ring','diffuse-core','pixel-halo','radial-noise'];
+  function jadeLayers(seed,index,env,reduced,previous){
+    var r=rngFor(seed,index,'jade-optical-phases'),f=environmentForces(env),wind=Math.hypot(f.wx,f.wy),rain=f.rain;
+    var h=env.hirono,night=h&&hironoPhase(h)==='night',cloud=h?clamp(h.cloud/100,0,1):0;
+    var weights={'soft-blur':22+cloud*7,'grain-cloud':15+rain*15,'dot-ring':12,'broken-arc':11+wind*13,'multi-ring':9+(night?9:0),'diffuse-core':11+(night?12:0)+cloud*5,'pixel-halo':7,'radial-noise':12+wind*10};
+    var available=reduced?['soft-blur','diffuse-core']:JADE_MODES.slice(),count=reduced?(r()<0.18?2:1):(r()<0.10?3:r()<0.54?2:1),out=[];
+    var oldPrimary=previous&&previous[0]&&previous[0].mode;
+    for(var i=0;i<count&&available.length;i++){
+      var m=weighted(r,available,function(k){return weights[k]*(i===0&&k===oldPrimary?0.22:1);});
+      available.splice(available.indexOf(m),1);
+      out.push({mode:m,scale:i===0?range(r,0.85,1.22):range(r,0.75,1.28),alpha:range(r,i===0?0.64:0.30,i===0?0.98:0.57),offset:range(r,0,Math.PI*2),seed:Math.floor(r()*4294967296)});
+    }
+    // Every point-based phase shares one strict per-state budget, not a
+    // separate 900-particle allowance for each layer.
+    var pointModes={'grain-cloud':620,'dot-ring':85,'pixel-halo':520,'radial-noise':128};
+    var desired=out.reduce(function(n,l){return n+(pointModes[l.mode]||0);},0),factor=Math.min(1,840/Math.max(1,desired));
+    out.forEach(function(l){l.budget=Math.floor((pointModes[l.mode]||0)*factor);});
+    return out;
+  }
+  function jadeGradient(ctx,x,y,r,color,stops){
+    var g=ctx.createRadialGradient(x,y,0,x,y,Math.max(.1,r));
+    stops.forEach(function(p){g.addColorStop(p[0],rgba(color,p[1]));});
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  function drawJadeLayer(ctx,layer,x,y,rr,color,U){
+    var r=mulberry32(layer.seed),R=Math.max(1,rr*layer.scale),m=layer.mode,phi=layer.offset,unit=Math.max(.55,U/1100),i,a,d,px,py,sz;
+    ctx.save();ctx.globalAlpha=layer.alpha;ctx.lineCap='round';ctx.lineJoin='round';
+    if(m==='soft-blur'){
+      // The apparent edge emerges through a wide radial gradient, never a
+      // filter or shadow blur. Vary the peak and thickness of the halo.
+      var peak=range(r,.48,.67),width=range(r,.12,.22);
+      jadeGradient(ctx,x,y,R*1.38,color,[[0,.07],[Math.max(.05,peak-width),.12],[peak,.86],[Math.min(.95,peak+width),.16],[1,0]]);
+    }else if(m==='diffuse-core'){
+      jadeGradient(ctx,x,y,R*1.62,color,[[0,.77],[.18,.59],[.42,.30],[.72,.075],[1,0]]);
+    }else if(m==='grain-cloud'){
+      var n=layer.budget,band=range(r,.12,.28),phase=phi;
+      for(i=0;i<n;i++){
+        a=r()*Math.PI*2;d=R*(.69+(r()+r()-1)*band+.07*Math.sin(a*3+phase));
+        px=x+Math.cos(a)*d;py=y+Math.sin(a)*d;
+        sz=Math.min(R*.10,unit*range(r,.65,3.4));
+        ctx.fillStyle=rgba(color,range(r,.20,.92));ctx.fillRect(px-sz/2,py-sz/2,sz,sz);
+      }
+    }else if(m==='dot-ring'){
+      var n=Math.min(layer.budget,Math.floor(range(r,22,70))),gap=range(r,0,.22);
+      for(i=0;i<n;i++){
+        if(r()<gap)continue;
+        a=phi+i/n*Math.PI*2+range(r,-.028,.028);d=R*range(r,.66,.78);
+        sz=Math.max(.45,Math.min(R*.10,unit*range(r,1.4,5.4)));
+        ctx.fillStyle=rgba(color,range(r,.36,.94));ctx.beginPath();ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,sz,0,Math.PI*2);ctx.fill();
+      }
+    }else if(m==='broken-arc'){
+      var segments=2+Math.floor(r()*4);
+      for(i=0;i<segments;i++){
+        a=phi+i/segments*Math.PI*2+range(r,-.26,.26);d=R*range(r,.58,.84);
+        ctx.lineWidth=Math.max(unit*.75,R*range(r,.026,.09));ctx.strokeStyle=rgba(color,range(r,.32,.82));
+        ctx.beginPath();ctx.arc(x,y,d,a,a+range(r,.24,1.25));ctx.stroke();
+      }
+    }else if(m==='multi-ring'){
+      var rings=2+Math.floor(r()*3),shift=range(r,-.035,.035);
+      for(i=0;i<rings;i++){
+        d=R*(.38+i*.15+range(r,-.03,.03));ctx.lineWidth=Math.max(unit*.65,R*range(r,.014,.037));
+        ctx.strokeStyle=rgba(color,range(r,.22,.69));ctx.beginPath();ctx.arc(x+R*shift*i,y-R*shift*i,d,0,Math.PI*2);ctx.stroke();
+      }
+    }else if(m==='pixel-halo'){
+      // Sampling a fixed grid keeps cost independent of display resolution.
+      // The number of plotted cells is capped by the shared particle budget.
+      var grid=30,step=2*R/grid,cells=[],low=range(r,.43,.59),high=range(r,.79,.96);
+      for(var iy=0;iy<grid;iy++)for(var ix=0;ix<grid;ix++){
+        var xx=(ix+.5)/grid*2-1,yy=(iy+.5)/grid*2-1,dist=Math.hypot(xx,yy),angle=Math.atan2(yy,xx);
+        if(dist>low&&dist<high+.055*Math.sin(angle*4+phi)&&r()<.59)cells.push([ix,iy]);
+      }
+      // Seeded shuffle prevents the budget truncation from favouring one side.
+      for(i=cells.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),tmp=cells[i];cells[i]=cells[j];cells[j]=tmp;}
+      for(i=0;i<Math.min(cells.length,layer.budget);i++){
+        var cell=cells[i],w=step*range(r,.60,.98);ctx.fillStyle=rgba(color,range(r,.21,.79));ctx.fillRect(x-R+cell[0]*step,y-R+cell[1]*step,w,w);
+      }
+    }else if(m==='radial-noise'){
+      var points=Math.max(12,layer.budget),freq=3+Math.floor(r()*5),amp=range(r,.035,.12),phase2=r()*Math.PI*2;
+      ctx.beginPath();
+      for(i=0;i<points;i++){
+        a=i/points*Math.PI*2;d=R*(.72+amp*Math.sin(a*freq+phi)+amp*.45*Math.sin(a*11+phase2)+range(r,-.018,.018));
+        px=x+Math.cos(a)*d;py=y+Math.sin(a)*d;
+        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.closePath();ctx.lineWidth=Math.max(unit*.7,R*range(r,.015,.043));ctx.strokeStyle=rgba(color,.72);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawSun(ctx,s,U,bg){
+    var sun=s.sun;if(!sun)return;
+    var x=sun.x*U,y=sun.y*U,rr=sun.r*U,layers=sun.layers||jadeLayers(s.seed,s.index,ENV,REDUCED,null);
+    var pale=bg?localPale(bg,sun.y):s.groundLight;
+    // Preserve jade pigment against both pale and dark weather fields.
+    ctx.save();ctx.globalCompositeOperation=pale?'multiply':'source-over';
+    layers.forEach(function(l){drawJadeLayer(ctx,l,x,y,rr,sun.color,U);});
+    ctx.restore();
   }
   function drawLines(ctx, s, U, bg) {
     s.lines.forEach(function (ln) {
@@ -1344,7 +1437,7 @@
       drawHirono(ctx,s,canvas,bg);drawPaintMemory(ctx,s,U);
       s.elements.filter(function(e){return e.paintState==='particle-return';}).forEach(function(e){drawPaintParticles(ctx,e,U);});
     }
-    if(s.sun&&s.sun.behind)drawSun(ctx,s,U);
+    if(s.sun&&s.sun.behind)drawSun(ctx,s,U,bg);
     s.elements.forEach(function(el){
       var pale=localPale(bg,el.y+el.h/2),item=el;
       if(el.asset.asset_type==='drawing'&&el.ink!=='original'&&el.ink!=='#101010'){
@@ -1356,7 +1449,7 @@
     });
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     drawLines(ctx,s,U,bg);
-    if(s.sun&&!s.sun.behind){ctx.globalCompositeOperation=localPale(bg,s.sun.y)?'multiply':'screen';drawSun(ctx,s,U);ctx.globalCompositeOperation='source-over';}
+    if(s.sun&&!s.sun.behind)drawSun(ctx,s,U,bg);
     // Light remains in material selection, ink and the Jade Sun; it no longer recolors Hirono.
     drawPoem(ctx,s,U,bg);
   }
