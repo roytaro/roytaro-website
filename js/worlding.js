@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.5.3. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.6.0. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.5.3';
+  var ALGORITHM_VERSION = '0.6.0';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -36,7 +36,7 @@
       seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
       poem: 'Poem', mode: 'Rhythm', none: '—', undated: 'undated',
       modes: { dense: 'dense', sparse: 'sparse', silence: 'silence' },
-      describe: function (s) { return 'World state ' + (s.index + 1) + '. Light: ' + s.light.label_en + '. ' + s.elements.length + ' visual fragments' + (s.sun ? ', the Jade Sun is present' : '') + '. Poem: ' + s.poem.lines.join(' / '); } },
+      describe: function (s) { return 'World state ' + (s.index + 1) + '. Light: ' + s.light.label_en + '. ' + s.elements.length + ' visual fragments' + (s.sun ? ', the Jade Sun is present' : '') + (s.scene&&!s.scene.showPoem?'. No visible poem.':'. Poem: ' + s.poem.lines.join(' / ')); } },
     ja: { skip: '本文へ移動', langSwitch: 'EN', enter: 'Enter', back: 'アーカイブへ戻る', newState: '次へ',
       pause: '一時停止', resume: '再開', play: '再生', fullscreen: '全画面', exitFull: '全画面を終了', info: '情報', exit: '退出', closeLaw: '閉じる',
       copy: 'この状態へのリンクをコピー', copied: 'コピーしました。', loading: '素材を集めています…',
@@ -50,7 +50,7 @@
       seed: 'シード', state: '状態', algorithm: 'アルゴリズム', assets: '素材セット', light: '光', fragments: '絵画の断片',
       poem: '詩', mode: 'リズム', none: '—', undated: '日付なし',
       modes: { dense: '密', sparse: '疎', silence: '静止' },
-      describe: function (s) { return '世界の状態 ' + (s.index + 1) + '。光：' + s.light.label_ja + '。絵画の断片 ' + s.elements.length + '点' + (s.sun ? '、翡翠の太陽があらわれている' : '') + '。詩：' + s.poem.lines.join(' / '); } }
+      describe: function (s) { return '世界の状態 ' + (s.index + 1) + '。光：' + s.light.label_ja + '。絵画の断片 ' + s.elements.length + '点' + (s.sun ? '、翡翠の太陽があらわれている' : '') + (s.scene&&!s.scene.showPoem?'。詩は現れていない。':'。詩：' + s.poem.lines.join(' / ')); } }
   };
   var t = UI[LANG];
   document.documentElement.lang = LANG;
@@ -777,11 +777,139 @@
     }
   }
 
+  /* ------------------------------------------------------------ Scene orchestration */
+  // A single compositional principle and at most one conspicuous event.
+  // All scene decisions use their own seeded stream, not extra images.
+  function sceneProfile(seed,index,prev,W,field){
+    var r=rngFor(seed,index,'scene-orchestration'),f=environmentForces(ENV);
+    var drawings=LIB.assets.some(function(a){return a.asset_type==='drawing';}),paintings=LIB.assets.some(function(a){return a.asset_type==='painting-fragment';});
+    var mode=weighted(r,['balanced','horizontal-band','vertical-band','diagonal','radial','edge-cluster','void-center','large-field'],function(m){
+      return {balanced:50,'horizontal-band':10,'vertical-band':9,diagonal:8,radial:5,'edge-cluster':7,'void-center':7,'large-field':4}[m];});
+    var primary=weighted(r,['none','drawing-swarm','fragmentation','line-to-plane','absence'],function(m){
+      var w={none:49,'drawing-swarm':drawings?14:0,fragmentation:paintings?18:0,'line-to-plane':drawings?9:0,absence:10}[m];
+      if(prev&&prev.scene&&prev.scene.primary===m&&m!=='none')w*=m==='absence'?.15:.32;
+      return w;
+    });
+    if(primary==='absence')mode='balanced';
+    // A few quiet anchors instead of a new collection of decorative shapes.
+    if(mode!=='balanced'){
+      var flip=r()<.5,axis=range(r,.28,.72),pts=[];
+      for(var i=0;i<6;i++){
+        var t=.12+i*.152,u,v,ang=i*Math.PI/3;
+        if(mode==='horizontal-band'){u=t;v=axis+(r()-.5)*.12;}
+        else if(mode==='vertical-band'){u=axis+(r()-.5)*.12;v=t;}
+        else if(mode==='diagonal'){u=t;v=flip?1-t:t;}
+        else if(mode==='radial'){u=.5+.29*Math.cos(ang);v=.5+.31*Math.sin(ang);}
+        else if(mode==='edge-cluster'){u=flip?range(r,.12,.30):range(r,.70,.88);v=range(r,.22,.79);}
+        else if(mode==='void-center'){u=.5+.36*Math.cos(ang);v=.5+.36*Math.sin(ang);}
+        else {u=flip?.34:.66;v=.42+(i%3-1)*.13;}
+        pts.push([clamp(u,.06,.94),clamp(v,.06,.94)]);
+      }
+      field.points=pts;field.mode='ordered';field.jitter=mode==='radial'?.07:.10;field.attraction=1.45;field.randomShare=.12;
+    }
+    var absence=primary==='absence'?weighted(r,['background','poem','light','painting','drawing'],function(k){return {background:19,poem:32,light:22,painting:paintings?15:0,drawing:drawings?12:0}[k];}):null;
+    var archive=(prev&&prev.sceneArchive||[]).filter(function(a){return index-a.index<=48;}).slice(-12);
+    var available=archive.filter(function(a){return index-a.index>=12;});
+    var recurrence=primary!=='absence'&&primary!=='line-to-plane'&&available.length&&r()< (primary==='none'?.085:.035)?pick(r,available):null;
+    var transfer=primary!=='absence'&&!recurrence&&r()<(primary==='none'?.33:.28);
+    return {structure:mode,primary:primary,secondary:transfer?'color-transfer':null,recurrence:recurrence?recurrence.index:null,recall:recurrence,absence:absence,showPoem:absence!=='background'&&absence!=='light',cost:(primary==='none'||primary==='absence'?0:3)+(transfer||recurrence?1:0),windX:f.wx,windY:f.wy};
+  }
+  function fitSceneElement(e,W,cx,cy){
+    var k=Math.min(1,W*.86/Math.max(.0001,e.w),.82/Math.max(.0001,e.h));
+    e.w*=k;e.h*=k;if(e.drawW)e.drawW*=k;if(e.drawH)e.drawH*=k;
+    e.x=clamp(cx-e.w/2,-.04*e.w,W-.96*e.w);e.y=clamp(cy-e.h/2,-.04*e.h,1-.96*e.h);
+    return e;
+  }
+  function sceneRemember(s,prev){
+    var archive=(prev&&prev.sceneArchive||[]).filter(function(a){return s.index-a.index<=48;}).slice(-11);
+    if(s.index%3===0&&s.scene.primary!=='absence'&&s.elements.length){
+      var parts=s.elements.slice(0,2).map(function(e){return {id:e.asset.id,x:e.x/s.W,y:e.y,w:e.w/s.W,h:e.h,angle:e.angle||0,opacity:e.opacity};});
+      archive.push({index:s.index,parts:parts});
+    }
+    s.sceneArchive=archive.slice(-12);
+  }
+  function sceneRecall(s,elements,field){
+    var p=s.scene.recall;if(!p)return;if(!elements.length){s.scene.recurrence=null;s.scene.cost--;return;}
+    var r=rngFor(s.seed,s.index,'scene-recurrence'),W=s.W,slot=elements.length-1;
+    var part=pick(r,p.parts),asset=LIB.assets.find(function(a){return a.id===part.id;});
+    // Recall a single quiet form, not a screenshot or the old scene. Never
+    // displace the anchor required by the current main event.
+    if(!asset||(s.scene.primary!=='none'&&elements.length<2)||elements.some(function(e,i){return i!==slot&&e.asset.id===part.id;})){s.scene.recurrence=null;s.scene.cost--;return;}
+    var e=elements[slot],scale=range(r,.72,.95),h=Math.min(.42,part.h*scale),w=h*asset.width/asset.height;
+    var recalled={asset:asset,w:w,h:h,opacity:Math.min(.56,part.opacity*.70),feather:.10,z:e.z,recalled:true};
+    if(asset.asset_type==='drawing')Object.assign(recalled,drawingGeometry(w,h,part.angle+range(r,-24,24),W));
+    var cx=(part.x+part.w/2)*W+range(r,-.06,.06)*W,cy=part.y+part.h/2+range(r,-.08,.08);
+    var target=field.points[slot%field.points.length];cx=cx*.78+target[0]*W*.22;cy=cy*.78+target[1]*.22;
+    elements[slot]=fitSceneElement(recalled,W,cx,cy);
+  }
+  function sceneTransfer(s,prev){
+    if(s.scene.secondary!=='color-transfer')return;
+    var r=rngFor(s.seed,s.index,'scene-transfer'),paint=s.elements.filter(function(e){return e.asset.asset_type==='painting-fragment';}),draw=s.elements.filter(function(e){return e.asset.asset_type==='drawing';});
+    if(!paint.length&&prev)paint=prev.elements.filter(function(e){return e.asset.asset_type==='painting-fragment';});
+    if(!paint.length){var a=LIB.assets.filter(function(a){return a.asset_type==='painting-fragment';});if(a.length)paint=[{asset:pick(r,a)}];}
+    if(!paint.length){s.scene.secondary=null;s.scene.cost--;return;}
+    var source=pick(r,paint),color=paintColor(source,Math.floor(r()*Math.min(3,source.asset.palette.length)));
+    if(draw.length){var target=draw[0];target.transferInk=color;target.ink=color;}
+    else {var host=s.elements[0];if(host)s.transferField={x:host.x+host.w/2,y:host.y+host.h/2,rx:host.w*.85,ry:host.h*.75,color:color,color2:color,alpha:.12};else {s.scene.secondary=null;s.scene.cost--;return;}}
+    s.scene.transferColor=color;
+  }
+  function scenePieces(s,field){
+    var r=rngFor(s.seed,s.index,'scene-pieces'),W=s.W,p=s.scene.primary,els=s.elements;
+    var kind=p==='fragmentation'?'painting-fragment':'drawing',host=els.find(function(e){return e.asset.asset_type===kind;});
+    if(p==='none'||p==='absence'||!host)return els.slice();
+    var rest=els.filter(function(e){return e!==host;}),pieces=[],cx=host.x+host.w/2,cy=host.y+host.h/2;
+    var pattern=pick(r,['chain','branch','islands']),n=p==='fragmentation'?2+Math.floor(r()*4):p==='line-to-plane'?4+Math.floor(r()*3):3+Math.floor(r()*5);
+    var dir=Math.hypot(s.scene.windX,s.scene.windY)>.12?Math.atan2(s.scene.windY,s.scene.windX):range(r,0,Math.PI*2);
+    if(s.scene.structure==='vertical-band')dir=Math.PI/2;if(s.scene.structure==='horizontal-band')dir=0;
+    if(s.scene.structure==='diagonal')dir=Math.atan2(field.points[5][1]-field.points[0][1],(field.points[5][0]-field.points[0][0])*W);
+    if(p==='fragmentation'){
+      var cut=pick(r,['strip','rectangle','organic']),horizontal=r()<.5;
+      for(var i=0;i<n;i++){
+        var cw=horizontal?range(r,.62,.95):1/n,ch=horizontal?1/n:range(r,.62,.95);
+        var crop={x:horizontal?range(r,0,1-cw):i/n,y:horizontal?i/n:range(r,0,1-ch),w:cw,h:ch};
+        if(cut==='rectangle'||cut==='organic'){crop.w*=range(r,.65,.94);crop.h*=range(r,.65,.94);}
+        var factor=range(r,.80,1.15),w=host.w*crop.w*factor,h=host.h*crop.h*factor;
+        var e=Object.assign({},host,{w:w,h:h,crop:crop,paintState:'extreme-crop',feather:cut==='organic'?.16:.07,opacity:host.opacity*range(r,.67,.95),pieceShape:cut==='organic'?'organic':null,scenePiece:true});
+        var t=(i-(n-1)/2)/Math.max(1,n-1),span=Math.min(W,1)*.46;
+        fitSceneElement(e,W,cx+Math.cos(dir)*t*span+range(r,-.035,.035)*W,cy+Math.sin(dir)*t*span+range(r,-.04,.04));
+        pieces.push(e);
+      }
+    }else{
+      var isPlane=p==='line-to-plane',span=Math.min(W,1)*(isPlane?.10:.44);
+      for(var i=0;i<n;i++){
+        var t=(i-(n-1)/2)/Math.max(1,n-1),scale=isPlane?range(r,.58,.80):range(r,.38,.72)*(1-i/n*.32),angle=(host.angle||0)+range(r,-42,42);
+        var e=Object.assign({},host,drawingGeometry((host.drawW||host.w)*scale,(host.drawH||host.h)*scale,angle,W),{opacity:host.opacity*(isPlane?range(r,.16,.27):range(r,.29,.57)),scenePiece:true});
+        var cross=pattern==='branch'?(i%2?1:-1)*Math.abs(t)*span*.45:pattern==='islands'?range(r,-.3,.3)*span:range(r,-.07,.07)*span;
+        fitSceneElement(e,W,cx+Math.cos(dir)*t*span-Math.sin(dir)*cross,cy+Math.sin(dir)*t*span+Math.cos(dir)*cross);
+        pieces.push(e);
+      }
+      if(isPlane){
+        // Dense accumulation of actual drawing masks, underlaid with one
+        // translucent pigment field; no per-pixel animation or new textures.
+        var color=host.transferInk||paintColor(host,0),bounds=pieces.reduce(function(b,e){return [Math.min(b[0],e.x),Math.min(b[1],e.y),Math.max(b[2],e.x+e.w),Math.max(b[3],e.y+e.h)];},[W,1,0,0]);
+        s.linePlane={x:(bounds[0]+bounds[2])/2,y:(bounds[1]+bounds[3])/2,rx:Math.max(.01,(bounds[2]-bounds[0])*.48),ry:Math.max(.01,(bounds[3]-bounds[1])*.48),color:color,color2:color,alpha:.24};
+      }
+    }
+    s.scene.pieceCount=pieces.length;return rest.concat(pieces);
+  }
+  function calmMaterials(s){
+    var strong=s.scene.primary!=='none'&&s.scene.primary!=='absence',special=0;
+    s.elements.forEach(function(e){
+      if(e.asset.asset_type!=='painting-fragment')return;
+      if(strong||special>=1){e.paintState='normal';e.crop=null;e.inverted=false;e.feather=Math.max(e.feather||0,.065);}
+      else if(e.paintState!=='normal'||e.inverted)special++;
+    });
+    if(s.scene.primary==='absence'){s.paintTraces=[];s.paintHybrids=[];}
+    else if(strong){s.paintTraces=s.paintTraces.slice(-1);s.paintHybrids=[];}
+    else {s.paintTraces=s.paintTraces.slice(-3);if(special||s.scene.secondary||s.scene.recurrence!==null)s.paintHybrids=[];}
+  }
+
   /* ------------------------------------------------------------ State + Rule engines */
   function generate(seed, index, prev, W) {
     var r = rngFor(seed, index, 'state:' + W.toFixed(2));
     var s = { seed: seed, index: index, W: W };
     var field = goldenField(seed,index,W);
+    s.scene=sceneProfile(seed,index,prev,W,field);
     s.composition = field.mode;
 
     // Rule 1 — light source. A Jade Sun that has just been seen is less likely to return at once
@@ -798,7 +926,7 @@
     var pd = prev ? prev.density : 0.4, roll = r();
     var pSil = 0.06 + (pd > 0.55 ? 0.12 : 0), pSparse = pd > 0.5 ? 0.5 : 0.28;
     s.mode = roll < pSil ? 'silence' : (roll < pSil + pSparse ? 'sparse' : 'dense');
-    if (!LIB.assets.length) s.mode = 'silence';
+    if (!LIB.assets.length||s.scene.primary==='absence') s.mode = 'silence';
 
     // Ground: the light tints the whole field; a pale light turns the ground pale.
     var pale = s.light.id === 'pale-noon';
@@ -826,6 +954,10 @@
     var base = s.mode === 'dense' ? 5 : (s.mode === 'sparse' ? 3 : 0);
     var count = s.mode === 'silence' ? (r() < 0.5 ? 1 : 0) : clamp(base + (r() < 0.5 ? 1 : 0) - Math.floor(lines.length / 3) - (chars > 60 ? 1 : 0), 1, 6);
 
+    if(s.scene.primary==='absence')count=/^(painting|drawing)$/.test(s.scene.absence)?1:0;
+    else if(s.scene.primary!=='none')count=1+(r()<.28?1:0);
+    else count=Math.min(count,s.scene.structure==='large-field'?2:4);
+
     // Rule 4 — light ↔ colour: fragments are chosen by the relation between their palette and the light.
     function affinity(a) {
       var d = Math.min.apply(null, a._hues.slice(0, 3).map(function (h) { return hueDist(h, s.lightHue); })) / 180;
@@ -833,14 +965,14 @@
     }
     var elements = [], rects = [];
     // Continuity — part of the previous world is kept, displaced and rescaled.
-    if (prev && prev.elements.length && s.mode !== 'silence') {
+    if (prev && prev.elements.length && s.mode !== 'silence' && s.scene.primary==='none') {
       var keep = Math.min(prev.elements.length, r() < 0.7 ? 1 : 2);
       var sr = rngFor(seed, index, 'ecology-survival:' + W.toFixed(2));
       var pool = prev.elements.filter(function(e) {
         var life = typeof e.vitality === 'number' ? e.vitality : 0.7;
         return sr() < clamp(0.35 + life * 0.65 - Math.max(0, (e.age || 1) - 3) * 0.10, 0.12, 0.97);
       });
-      keep = Math.min(keep, pool.length);
+      keep = Math.min(keep, pool.length,count);
       for (var k = 0; k < keep; k++) {
         var e0 = pool.splice(Math.floor(r() * pool.length), 1)[0];
         var sc = range(r, 0.8, 1.2), e1 = Object.assign({}, e0);
@@ -864,6 +996,10 @@
       var fr = freeRatio(rects, W);
       if (c > 0 && r() > fr * 1.35) break;
       var cand = LIB.assets.filter(function (a) { return !used[a.id]; });
+      if(c===0&&s.scene.primary!=='none'){
+        var required=s.scene.primary==='fragmentation'||s.scene.absence==='painting'?'painting-fragment':'drawing';
+        var selected=cand.filter(function(a){return a.asset_type===required;});if(selected.length)cand=selected;
+      }
       if (!cand.length) break;
       var a = weighted(r, cand, function (x) { return 0.12 + Math.pow(affinity(x), 2); });
       used[a.id] = 1;
@@ -873,6 +1009,8 @@
       // Secondary forms can echo a golden interval in scale.
       if(c>0 && field.mode!=='rupture' && r()<0.55) hgt*=G;
       var wid = hgt * ar; if (wid > W * G) { wid = W * G; hgt = wid / ar; }
+      if(c===0&&s.scene.structure==='large-field'&&s.scene.primary==='none'){var boost=Math.min(1.8,W*.84/wid,.72/hgt);wid*=boost;hgt*=boost;}
+      if(s.scene.primary==='absence'){wid*=.58;hgt*=.58;}
       var geometry=null;
       if(a.asset_type==='drawing'){
         geometry=drawingGeometry(wid,hgt,drawingAngle(seed,index,a.id),W);
@@ -893,6 +1031,7 @@
       if(geometry)Object.assign(el,geometry);
       elements.push(el); rects.push(el);
     }
+    sceneRecall(s,elements,field);rects=elements.slice();
     ecology(elements, field, W, seed, index);
     elements.sort(function (p, q) { return (p.carried ? -1 : 0) - (q.carried ? -1 : 0) || p.z - q.z; });
     // Independent seeded colour choices preserve the existing composition RNG.
@@ -903,6 +1042,7 @@
         paintMaterial(e,seed,index);
         return;
       }
+      delete e.transferInk;
       var inkR = rngFor(seed, index, 'drawing-ink:' + e.asset.id), roll = inkR();
       if (!s.groundLight && roll < 0.08) e.ink = '#101010';
       else if (e.asset.chromatic && roll < (s.groundLight ? 0.15 : 0.20)) e.ink = 'original';
@@ -910,7 +1050,9 @@
       else e.ink = inkR() < 0.45 ? '#FFFFFF' : mix('#FFFFFF', s.light.color, range(inkR, 0.08, 0.20));
     });
     s.elements = elements;
-    paintRelations(s,prev);
+    paintRelations(s,prev);calmMaterials(s);sceneTransfer(s,prev);
+    s.displayElements=scenePieces(s,field);rects=s.displayElements.slice();
+    sceneRemember(s,prev);delete s.scene.recall;
     var fr2 = freeRatio(rects, W);
     s.density = 1 - fr2;
 
@@ -919,7 +1061,7 @@
     s.lines = [];
     elements.forEach(function (e) {
       var nl = r() < 0.55 ? 1 : (r() < 0.35 ? 2 : 0);
-      if(e.paintState==='trace'||e.paintState==='particle-return')return;
+      if(s.scene.primary!=='none'||e.paintState==='trace'||e.paintState==='particle-return')return;
       var rain=environmentForces(ENV).rain, rainR=rngFor(seed,index,'rain-lines:'+e.asset.id);
       if(rainR()<rain*0.9)nl+=1;
       if(rainR()<rain*0.45)nl+=1;
@@ -946,10 +1088,11 @@
         var lineColor = e.asset.palette[1 + Math.floor(r() * 2)] || e.asset.palette[0];
         if (e.asset.asset_type === 'drawing' && e.ink !== 'original') lineColor = e.ink;
         if(e.inverted)lineColor=invertedColor(lineColor);
-        s.lines.push({ pts: pts, color: lineColor, drawingInk: e.asset.asset_type === 'drawing' && e.ink !== 'original' ? e.ink : null, width: range(r, 0.0022, 0.0065), alpha: range(r, 0.6, 0.92) });
+        s.lines.push({ pts: pts, color: lineColor, drawingInk: e.asset.asset_type === 'drawing' && e.ink !== 'original' && !e.transferInk ? e.ink : null, width: range(r, 0.0022, 0.0065), alpha: range(r, 0.6, 0.92) });
       }
     });
 
+    s.lines=s.lines.slice(0,4);
     // Rule 7 — density ↔ poem: the poem appears where the field is least occupied.
     var fs = Math.min(0.028,W*0.06), lineH = s.poem.ja ? 1.9 : 1.6, maxLen = Math.max.apply(null, lines.map(function (l) { return l.length; }));
     var tw, th;
@@ -970,13 +1113,13 @@
 
     // Rule 8 — the Jade Sun appears under jade light, in open space, in varying optical phases.
     s.sun = null;
-    var canSun = s.light.id === 'jade' && (fr2 > 0.3 || s.mode === 'silence');
-    if (canSun && r() < (s.mode === 'silence' ? 0.95 : 0.7)) {
+    var canSun = (s.scene.absence==='light')||(s.scene.primary==='none'&&s.light.id === 'jade' && (fr2 > 0.3 || s.mode === 'silence'));
+    if (canSun && (s.scene.absence==='light'||r() < (s.mode === 'silence' ? 0.95 : 0.7))) {
       var rad = Math.min(W * 0.22, s.mode === 'silence' ? range(r, 0.12, 0.2) : range(r, 0.05, 0.12)), bs = null, bsv = -1;
       for (var q3 = 0; q3 < 40; q3++) {
         var sp=goldenCandidate(r,field,W,2,q3);
         var cx2=clamp(sp[0],rad,W-rad),cy2=clamp(sp[1],rad,1-rad);
-        var dmin = rects.concat([bestP]).reduce(function (m, o) {
+        var dmin = rects.concat(s.scene.showPoem?[bestP]:[]).reduce(function (m, o) {
           var ddx = Math.max(o.x - cx2, 0, cx2 - (o.x + o.w)), ddy = Math.max(o.y - cy2, 0, cy2 - (o.y + o.h)); return Math.min(m, Math.hypot(ddx, ddy));
         }, 9);
         var sunScore=dmin/Math.min(1,W)-field.attraction*0.7*goldenDistance(cx2,cy2,W,field,2);
@@ -984,6 +1127,7 @@
       }
       s.sun = { x: bs[0], y: bs[1], r: rad, behind: r() < 0.6, color: s.groundLight ? '#2F8F6C' : '#3FAE86' };
       s.sun.layers=jadeLayers(seed,index,ENV,REDUCED,prev&&prev.sun&&prev.sun.layers);
+      if(s.elements.some(function(e){return e.paintState&&e.paintState!=='normal';})||s.scene.secondary||s.scene.recurrence!==null)s.sun.layers=s.sun.layers.slice(0,1);
     }
     s.tint = range(r, 0.14, 0.34);
     s.hold = REDUCED ? 60000 : (s.mode === 'silence' ? range(r, 9000, 14000) : range(r, 15000, 28000));
@@ -1425,33 +1569,41 @@
     }
     ctx.shadowBlur = 0;
   }
+  function drawScenePiece(ctx,el,U){
+    if(!el.pieceShape){drawFragment(ctx,el,U);return;}
+    var x=el.x*U,y=el.y*U,w=el.w*U,h=el.h*U;
+    ctx.save();ctx.beginPath();ctx.moveTo(x+w*.08,y+h*.36);ctx.quadraticCurveTo(x+w*.26,y-h*.04,x+w*.72,y+h*.08);ctx.quadraticCurveTo(x+w*1.04,y+h*.26,x+w*.91,y+h*.69);ctx.quadraticCurveTo(x+w*.72,y+h*1.02,x+w*.28,y+h*.94);ctx.quadraticCurveTo(x-w*.04,y+h*.78,x+w*.08,y+h*.36);ctx.closePath();ctx.clip();drawFragment(ctx,el,U);ctx.restore();
+  }
   function render(s, canvas, backgroundBuffer) {
     var ctx=canvas.getContext('2d'),U=canvas.height,bg=hironoPalette(ENV.hirono);
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     if(backgroundBuffer){
       var bc=backgroundBuffer.getContext('2d');bc.globalAlpha=1;bc.globalCompositeOperation='source-over';
       drawHirono(bc,s,backgroundBuffer,bg);drawPaintMemory(bc,s,U);
+      if(s.transferField)softPaintField(bc,s.transferField,U);if(s.linePlane)softPaintField(bc,s.linePlane,U);
       s.elements.filter(function(e){return e.paintState==='particle-return';}).forEach(function(e){drawPaintParticles(bc,e,U);});
       ctx.drawImage(backgroundBuffer,0,0);
     }else {
       drawHirono(ctx,s,canvas,bg);drawPaintMemory(ctx,s,U);
+      if(s.transferField)softPaintField(ctx,s.transferField,U);if(s.linePlane)softPaintField(ctx,s.linePlane,U);
       s.elements.filter(function(e){return e.paintState==='particle-return';}).forEach(function(e){drawPaintParticles(ctx,e,U);});
     }
     if(s.sun&&s.sun.behind)drawSun(ctx,s,U,bg);
-    s.elements.forEach(function(el){
+    (s.displayElements||s.elements).forEach(function(el){
       var pale=localPale(bg,el.y+el.h/2),item=el;
-      if(el.asset.asset_type==='drawing'&&el.ink!=='original'&&el.ink!=='#101010'){
+      if(el.asset.asset_type==='drawing'&&el.transferInk){item=Object.assign({},el,{ink:mix(el.transferInk,pale?'#20211F':'#FFFFFF',.19)});}
+      else if(el.asset.asset_type==='drawing'&&el.ink!=='original'&&el.ink!=='#101010'){
         item=Object.assign({},el,{ink:pale?'#20211F':mix('#FFFFFF',s.light.color,0.12)});
       }
       ctx.globalAlpha=el.opacity;
       ctx.globalCompositeOperation=el.asset.asset_type==='drawing'||el.inverted||el.paintState==='chroma-extract'||el.paintState==='trace'?'source-over':(pale?'multiply':'source-over');
-      drawFragment(ctx,item,U);
+      drawScenePiece(ctx,item,U);
     });
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     drawLines(ctx,s,U,bg);
     if(s.sun&&!s.sun.behind)drawSun(ctx,s,U,bg);
     // Light remains in material selection, ink and the Jade Sun; it no longer recolors Hirono.
-    drawPoem(ctx,s,U,bg);
+    if(!s.scene||s.scene.showPoem)drawPoem(ctx,s,U,bg);
   }
 
   /* ------------------------------------------------------------ Transition + loop */
@@ -1475,16 +1627,18 @@
   function describe(s) {
     canvas.setAttribute('aria-label', t.describe(s));
     var poemEl = document.getElementById('w-poem-text');
-    var shown=s.poem.lines.slice();if(s.poem.spacing&&s.poem.spacing.gap>0.55&&shown.length>1)shown.splice(shown.length-1,0,'');
-    poemEl.textContent = shown.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated);
-    if(s.poem.sourceKind==='ai_translation')poemEl.textContent+='\n(Quoted lines: AI-assisted English translation of the artist’s Japanese poem)';
-    if(s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the English corpus and environmental conditions)');
+    var shown=s.scene&&!s.scene.showPoem?[]:s.poem.lines.slice();if(s.poem.spacing&&s.poem.spacing.gap>0.55&&shown.length>1)shown.splice(shown.length-1,0,'');
+    poemEl.textContent = shown.length?shown.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated):(LANG==='ja'?'この状態では詩は現れません。':'No poem appears in this state.');
+    if(shown.length&&s.poem.sourceKind==='ai_translation')poemEl.textContent+='\n(Quoted lines: AI-assisted English translation of the artist’s Japanese poem)';
+    if(shown.length&&s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the English corpus and environmental conditions)');
     var titles = s.elements.map(function (e) {
       var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : (LANG === 'ja' ? e.asset.source_label_ja : e.asset.source_label_en) || e.asset.source_work_id;
     }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var rows = [[t.seed, seed], [t.state, String(index)], [t.light, LANG === 'ja' ? s.light.label_ja : s.light.label_en], [t.mode, t.modes[s.mode]],
       [t.fragments, titles.join(', ') || t.none], [t.algorithm, ALGORITHM_VERSION], [t.assets, LIB.assetSet]];
     var ja=LANG==='ja', missing=ja?'未取得・作用なし':'Unavailable — no effect';
+    if(s.scene){var sceneNames={balanced:'均衡','horizontal-band':'水平','vertical-band':'垂直',diagonal:'対角',radial:'放射','edge-cluster':'偏在','void-center':'中心の空白','large-field':'大色面',none:'通常','drawing-swarm':'群生',fragmentation:'分割','line-to-plane':'線から色面',absence:'不在','color-transfer':'色彩転移',recurrence:'再来'};function sn(k){return ja?(sceneNames[k]||k):k;}
+      rows.push([ja?'空間構造':'Spatial structure',sn(s.scene.structure)]);var phenomena=[sn(s.scene.primary)];if(s.scene.secondary)phenomena.push(sn(s.scene.secondary));if(s.scene.recurrence!==null)phenomena.push(sn('recurrence'));rows.push([ja?'生成現象':'Scene phenomena',phenomena.join(' / ')]);}
     function stamped(v,unit){return v?v.value+' '+unit+' / '+v.time+' JST':missing;}
     rows.push([ja?'風｜神津島':'Wind | Kozushima',ENV.wind?ENV.wind.speed+' m/s · '+ENV.wind.direction+'° / '+ENV.wind.time+' JST':missing]);
     rows.push([ja?'現地気圧｜八方池':'Surface pressure | Happo Pond',stamped(ENV.pressure,'hPa')]);
