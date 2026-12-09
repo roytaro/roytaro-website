@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.6.4. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.6.5. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.6.4';
+  var ALGORITHM_VERSION = '0.6.5';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -557,7 +557,49 @@
 
   /* ------------------------------------------------------------ Environmental coupling: Chimeric Landscape */
   // A visit samples three places once. Shared state links freeze the inputs for reproducibility.
-  var ENV = {wind:null, pressure:null, rain:null, hirono:null, myogi:null};
+  var ENV = {wind:null, pressure:null, rain:null, hirono:null, myogi:null,tide:null};
+  // Enoshima offshore model, not a harbour gauge. Cache only hourly numbers.
+  var TIDE_SOURCE={lat:35.29,lon:139.48},tideLive=true,tideSeries=[],tideLastAttempt=0,tideRequest=null;
+  function tideRows(data){
+    var h=data&&data.hourly,t=h&&h.time,v=h&&h.sea_level_height_msl;
+    if(!Array.isArray(t)||!Array.isArray(v)||t.length!==v.length)return [];
+    return t.slice(0,96).map(function(x,i){return {ms:Date.parse(x+'+09:00'),value:v[i]};}).filter(function(x){return Number.isFinite(x.ms)&&typeof x.value==='number'&&Number.isFinite(x.value)&&Math.abs(x.value)<20;}).sort(function(a,b){return a.ms-b.ms;});
+  }
+  function tideAt(rows,time){
+    var ms=Date.parse(time+'+09:00');if(!Number.isFinite(ms)||rows.length<2)return null;
+    var right=rows.findIndex(function(x){return x.ms>=ms;});if(right<0)return null;
+    var b=rows[right],a=right>0?rows[right-1]:b;
+    if(ms<a.ms||b.ms-a.ms>3600000*1.1)return null;
+    var value=a.value+(b.value-a.value)*(b.ms===a.ms?0:(ms-a.ms)/(b.ms-a.ms));
+    var window=rows.filter(function(x){return Math.abs(x.ms-ms)<=13*3600000;}).map(function(x){return x.value;});
+    if(window.length<12)return null;
+    var lo=Math.min.apply(null,window),hi=Math.max.apply(null,window);
+    if(hi-lo<.015)return null;
+    function round(n){return Math.round(n*10000)/10000;}
+    return {level:round(value),normalized:round(clamp((value-lo)/(hi-lo),0,1)),time:time,trend:b.value-a.value>.008?'rising':b.value-a.value<-.008?'falling':'still'};
+  }
+  function tideField(env){
+    var t=env&&env.tide;if(!t)return {level:null,normalized:.5,exposure:0,submerge:0,trend:null};
+    return {level:t.level,normalized:t.normalized,exposure:Math.max(0,1-2*t.normalized),submerge:Math.max(0,2*t.normalized-1),time:t.time,trend:t.trend};
+  }
+  function fetchTide(){
+    if(tideRequest)return tideRequest;
+    tideLastAttempt=Date.now();
+    var url='https://marine-api.open-meteo.com/v1/marine?latitude='+TIDE_SOURCE.lat+'&longitude='+TIDE_SOURCE.lon+'&hourly=sea_level_height_msl&timezone=Asia%2FTokyo&past_days=1&forecast_days=2&cell_selection=sea';
+    var ctrl=typeof AbortController==='function'?new AbortController():null,timer;
+    tideRequest=Promise.race([
+      fetch(url,ctrl?{signal:ctrl.signal,cache:'no-store'}:{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('marine');return r.json();}),
+      new Promise(function(_,reject){timer=setTimeout(function(){if(ctrl)ctrl.abort();reject(Error('marine timeout'));},4500);})
+    ]).then(function(d){var rows=tideRows(d);if(rows.length)tideSeries=rows;}).catch(function(){}).then(function(){clearTimeout(timer);tideRequest=null;});
+    return tideRequest;
+  }
+  function updateTide(){
+    if(!tideLive)return false;
+    var current=tideAt(tideSeries,myogiTime(Date.now())),changed=JSON.stringify(current)!==JSON.stringify(ENV.tide);
+    ENV.tide=current;
+    if(!tideRequest&&Date.now()-tideLastAttempt>(current?6*3600000:15*60000))fetchTide();
+    return changed;
+  }
   // Mount Myogi / Soma-dake, geometric solar altitude, independent of network.
   var MYOGI_SOURCE={lat:36.29861,lon:138.74889},myogiLive=true;
   function myogiTime(ms){return new Date(Math.floor(ms/900000)*900000+9*3600000).toISOString().slice(0,16);}
@@ -606,7 +648,7 @@
     {key:'rain',lat:24.320129,lon:124.08766,vars:'precipitation'}, HIRONO_SOURCE
   ];
   function validEnv(e) {
-    var result={wind:null,pressure:null,rain:null,hirono:null,myogi:null};
+    var result={wind:null,pressure:null,rain:null,hirono:null,myogi:null,tide:null};
     function finite(v,min,max){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;}
     function time(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v);}
     if(!e||typeof e!=='object')return result;
@@ -616,12 +658,13 @@
     var h=e.hirono;
     if(h&&finite(h.temperature,-60,60)&&finite(h.cloud,0,100)&&finite(h.precipitation,0,200)&&finite(h.wind,0,150)&&(h.is_day===0||h.is_day===1)&&finite(h.weather_code,0,100)&&time(h.time))result.hirono={temperature:h.temperature,cloud:h.cloud,precipitation:h.precipitation,wind:h.wind,is_day:h.is_day,weather_code:h.weather_code,time:h.time};
     if(e.myogi&&time(e.myogi.time))result.myogi=myogiSun(e.myogi.time);
+    var t=e.tide;if(t&&finite(t.level,-20,20)&&finite(t.normalized,0,1)&&time(t.time)&&Number.isFinite(Date.parse(t.time+'+09:00')))result.tide={level:t.level,normalized:t.normalized,time:t.time,trend:['rising','falling','still'].indexOf(t.trend)>=0?t.trend:'still'};
     return result;
   }
   function envFromHash(hash) {
     var m=/(?:^#|&)env=([^&]{1,1800})/.exec(hash);
     if(!m)return null;
-    try{var raw=JSON.parse(decodeURIComponent(m[1]));if(!raw||typeof raw!=='object')return null;return {env:validEnv(raw),hasHirono:Object.prototype.hasOwnProperty.call(raw,'hirono'),hasMyogi:!!(raw.myogi&&validEnv(raw).myogi)};}catch(e){return null;}
+    try{var raw=JSON.parse(decodeURIComponent(m[1]));if(!raw||typeof raw!=='object')return null;return {env:validEnv(raw),hasHirono:Object.prototype.hasOwnProperty.call(raw,'hirono'),hasMyogi:!!(raw.myogi&&validEnv(raw).myogi),hasTide:Object.prototype.hasOwnProperty.call(raw,'tide')};}catch(e){return null;}
   }
   function envHash(){return '&env='+encodeURIComponent(JSON.stringify(ENV));}
   function fetchWeatherSource(p){
@@ -644,12 +687,11 @@
     if(saved){
       ENV=saved.env;
       myogiLive=!saved.hasMyogi;if(myogiLive)ENV.myogi=myogiSun(myogiTime(Date.now()));
-      hironoLive=!saved.hasHirono;
-      if(!hironoLive)return Promise.resolve();
-      return fetchWeatherSource(HIRONO_SOURCE).then(function(row){ENV.hirono=validEnv({hirono:row[1]}).hirono;});
+      hironoLive=!saved.hasHirono;tideLive=!saved.hasTide;
+      return Promise.all([hironoLive?fetchWeatherSource(HIRONO_SOURCE).then(function(row){ENV.hirono=validEnv({hirono:row[1]}).hirono;}):Promise.resolve(),tideLive?fetchTide().then(function(){ENV.tide=tideAt(tideSeries,myogiTime(Date.now()));}):Promise.resolve()]);
     }
-    hironoLive=true;myogiLive=true;
-    return Promise.all(ENV_SOURCES.map(fetchWeatherSource)).then(function(rows){var raw={myogi:{time:myogiTime(Date.now())}};rows.forEach(function(row){raw[row[0]]=row[1];});ENV=validEnv(raw);});
+    hironoLive=true;myogiLive=true;tideLive=true;
+    return Promise.all([Promise.all(ENV_SOURCES.map(fetchWeatherSource)),fetchTide()]).then(function(result){var time=myogiTime(Date.now()),raw={myogi:{time:time},tide:tideAt(tideSeries,time)};result[0].forEach(function(row){raw[row[0]]=row[1];});ENV=validEnv(raw);});
   }
   // Refresh the background only, at the next state boundary; the three ecological inputs stay fixed.
   function refreshHirono(){
@@ -761,7 +803,7 @@
   function paintMaterial(e,seed,index){
     var r=rngFor(seed,index,'paint-material:'+e.asset.id),previous=e.paintState,roll=r();
     var structural=(e.asset.edge_density||0)>=0.29||(e.asset.coherence||0)>=0.35;
-    var rain=environmentForces(ENV).rain,moon=lunarField(ENV);
+    var rain=environmentForces(ENV).rain,moon=lunarField(ENV),tide=tideField(ENV);
     if(e.carried&&previous==='dissolving'){
       e.paintState=roll<0.72-moon.strength*.025?'dissolving':roll<0.90?'particle-return':'trace';
     }else if(e.carried&&previous==='particle-return'){
@@ -772,7 +814,7 @@
       e.paintState=previous;
     }else {
       var phase=weighted(r,['normal','structural','dissolving','chroma-extract','extreme-crop','particle-return','trace'],function(k){
-        return {normal:38,structural:structural?15:0,dissolving:18+rain*10,'chroma-extract':13,'extreme-crop':12,'particle-return':7+rain*6+moon.strength*2.2,trace:e.carried?6:1}[k];
+        return {normal:38,structural:structural?15:0,dissolving:18+rain*10,'chroma-extract':13,'extreme-crop':12,'particle-return':7+rain*6+moon.strength*2.2+tide.submerge*2.5,trace:e.carried?6:1}[k];
       });
       e.paintState=phase;
     }
@@ -951,13 +993,40 @@
     else {s.paintTraces=s.paintTraces.slice(-3);if(special||s.scene.secondary||s.scene.recurrence!==null)s.paintHybrids=[];}
   }
 
+  /* Rare chromatic mandala: one encounter in each 400-state interval. */
+  function rareIndex(seed,index){
+    var block=Math.floor(index/400),r=rngFor(seed,block,'mandala-encounter');
+    return block*400+150+Math.floor(r()*100);
+  }
+  function chromaticMandala(s){
+    var r=rngFor(s.seed,s.index,'mandala-pigment'),paints=LIB.assets.filter(function(a){return a.asset_type==='painting-fragment'&&a.palette&&a.palette.length;}),colors=[],ids=[];
+    var n=Math.min(paints.length,3+Math.floor(r()*2));
+    paints=paints.slice();
+    for(var i=0;i<n;i++){var a=paints.splice(Math.floor(r()*paints.length),1)[0];ids.push(a.id);colors=colors.concat(a.palette.slice(0,2));}
+    if(!colors.length)colors=[s.light.color,s.ground];
+    var lex=poeticVocabulary(LIB.poems.filter(function(p){return p.sourceKind!=='ai_translation';}));
+    var pool=(LANG==='ja'?lex.jaN.filter(function(w){return !/[\sの]/.test(w);}):lex.enN.filter(function(w){return /^[a-z]+$/i.test(w);}));
+    // Original-corpus vocabulary only; the standard loaded corpus has ample nouns.
+    var word=pool.length?pick(r,pool):null;
+    return {type:'chromatic-mandala',word:word,colors:colors,assetIds:ids,rings:6+Math.floor(r()*4),sectors:pick(r,[6,8,10,12]),phase:r()*Math.PI*2,scale:range(r,.34,.43),seed:Math.floor(r()*4294967296)};
+  }
+  function enterMandala(s,prev){
+    s.rare=chromaticMandala(s);
+    s.scene={structure:'radial',primary:'none',secondary:null,recurrence:null,absence:null,showPoem:true,cost:0};
+    s.composition='ordered';s.mode='silence';s.elements=[];s.displayElements=[];s.lines=[];s.sun=null;s.paintTraces=[];s.paintHybrids=[];s.transferField=null;s.linePlane=null;s.density=.34;
+    s.sceneArchive=(prev&&prev.sceneArchive||[]).filter(function(a){return s.index-a.index<=48;}).slice(-12);
+    s.poem={id:'mandala-'+s.index,date:null,lines:s.rare.word?[s.rare.word]:[],generatedLine:null,quotedLines:s.rare.word?[s.rare.word]:[],sourceKind:'original',ja:LANG==='ja',form:null,spacing:{offsets:[0],units:1,gap:0},vertical:false};
+    s.poemBox={x:s.W*.5,y:.5,w:0,h:0};s.poemSize=.02;s.poemLineH=1;
+    s.hold=REDUCED?60000:26000;s.transition=REDUCED?'cut':'dissolve';s.tint=0;
+    return s;
+  }
   /* ------------------------------------------------------------ State + Rule engines */
   function generate(seed, index, prev, W) {
     var r = rngFor(seed, index, 'state:' + W.toFixed(2));
     var s = { seed: seed, index: index, W: W };
     var field = goldenField(seed,index,W);
     s.scene=sceneProfile(seed,index,prev,W,field);
-    s.myogi=myogiField(ENV);s.moon=lunarField(ENV);
+    s.myogi=myogiField(ENV);s.moon=lunarField(ENV);s.tide=tideField(ENV);
     if(s.myogi.altitude!==null){var mr=rngFor(seed,index,'myogi-light');s.myogi.lightX=W*(.38+mr()*.24);var bias=s.myogi.gravity*.115;field.points=field.points.map(function(p){return [p[0],clamp(p[1]+bias,.06,.94)];});}
     s.composition = field.mode;
 
@@ -983,6 +1052,8 @@
     s.ground = pale ? mix('#ECE8DC', s.light.color, 0.35) : mix('#141B29', s.light.color, range(r, 0.08, 0.2));
     s.groundLight = lum(s.ground) > 0.4;
     s.relation = r() < 0.6 ? 'harmony' : 'contrast';
+
+    if(index===rareIndex(seed,index))return enterMandala(s,prev);
 
     // Poem selection (line / stanza / whole short poem). Avoid repeating the previous poem.
     var poems = LIB.poems.filter(function (p) { return !prev || p.id !== prev.poem.id; });
@@ -1025,6 +1096,10 @@
       }
     }
 
+    // Low water exposes at most one additional form; preserve the prior
+    // support caps and strong-event exclusions.
+    if(s.tide.exposure>.44&&s.scene.primary==='none'&&s.mode==='dense'&&s.scene.structure!=='large-field'&&!s.scene.secondary&&s.scene.recurrence===null&&rngFor(seed,index,'tide-exposure')()<s.tide.exposure*.55){count=Math.min(count+1,W<1?(portraitBoost?6:4):4+Math.ceil(wide*4));}
+
     // Rule 4 — light ↔ colour: fragments are chosen by the relation between their palette and the light.
     function affinity(a) {
       var d = Math.min.apply(null, a._hues.slice(0, 3).map(function (h) { return hueDist(h, s.lightHue); })) / 180;
@@ -1061,7 +1136,7 @@
     for (var c = elements.length; c < count; c++) {
       // Rule 5 — void ↔ emergence: the less free space, the less likely another form appears.
       var fr = freeRatio(rects, W);
-      var emergence=fr*(1.35+wide*(s.scene.primary==='none'&&s.mode==='dense'?.53:.25)+(portraitBoost?.10+.10*tall:0));
+      var emergence=fr*(1.35+wide*(s.scene.primary==='none'&&s.mode==='dense'?.53:.25)+(portraitBoost?.10+.10*tall:0)+s.tide.exposure*.10*(s.scene.primary==='none'&&s.mode==='dense'?1:0));
       if(c>0&&((wide>0||portraitBoost)&&fr<.29||r()>emergence))break;
       var cand = LIB.assets.filter(function (a) { return !used[a.id]; });
       if(c===0&&s.scene.primary!=='none'){
@@ -1129,7 +1204,11 @@
     // so carried fragments cannot accumulate lunar softness over time.
     var lunarStrength=s.moon.strength*(s.scene.primary==='none'?1:.55);if(lunarStrength<.025)lunarStrength=0;
     var moonDrawing=s.displayElements.find(function(e){return e.asset.asset_type==='drawing';});
-    s.displayElements=s.displayElements.map(function(e){return Object.assign({},e,{lunarFeather:e.asset.asset_type==='painting-fragment'?.027*lunarStrength:0,lunarBleed:e===moonDrawing?lunarStrength:0});});
+    s.displayElements=s.displayElements.map(function(e){
+      var cy=e.y+e.h/2,depth=clamp((cy-.24)/.68,0,1),strength=s.scene.primary==='none'?1:.45;
+      var immersion=s.tide.submerge*depth*strength,exposure=s.tide.exposure*depth*strength;
+      return Object.assign({},e,{opacity:clamp(e.opacity*(1-.17*immersion+.055*exposure),0,1),lunarFeather:e.asset.asset_type==='painting-fragment'?.027*lunarStrength:0,lunarBleed:e===moonDrawing?lunarStrength:0,tideFeather:e.asset.asset_type==='painting-fragment'?.024*immersion-.008*exposure:0});
+    });
     sceneRemember(s,prev);delete s.scene.recall;
     var fr2 = freeRatio(rects, W);
     s.density = 1 - fr2;
@@ -1312,6 +1391,8 @@
       var mr=rngFor(s.seed,s.index,'lunar-veil'),mx=w*(.24+mr()*.52),my=h*(.13+mr()*.55),reach=Math.max(w,h)*1.14,mg=ctx.createRadialGradient(mx,my,0,mx,my,reach),a=s.moon.veil;
       mg.addColorStop(0,'rgba(239,244,250,'+a+')');mg.addColorStop(.46,'rgba(239,244,250,'+(a*.63)+')');mg.addColorStop(1,'rgba(239,244,250,0)');ctx.fillStyle=mg;ctx.fillRect(0,0,w,h);
     }
+    // A submerged lower field, without any literal waterline.
+    if(s.tide&&s.tide.submerge>.02){var tg=ctx.createLinearGradient(0,h*.40,0,h),ta=.045*s.tide.submerge;tg.addColorStop(0,'rgba(225,235,239,0)');tg.addColorStop(1,'rgba(225,235,239,'+ta+')');ctx.fillStyle=tg;ctx.fillRect(0,h*.40,w,h*.60);}
     // Pixel-scale pigment grain: deterministic tile, refreshed per state, not animated.
     var key=s.seed+'|'+s.index;
     if(key!==grainKey){
@@ -1513,7 +1594,7 @@
     var masked=state==='structural'||state==='chroma-extract'||state==='dissolving';
     var mask=masked?paintSample(el.asset,original):null;
     mask=mask?paintMaskFor(el,mask):null;
-    var amount=Math.min(.22,Math.max(el.feather||0,state==='normal'?0:state==='extreme-crop'?0.10:masked?0.11:0)+(el.lunarFeather||0));
+    var amount=Math.min(.22,Math.max(el.feather||0,state==='normal'?0:state==='extreme-crop'?0.10:masked?0.11:0)+(el.lunarFeather||0)+(el.tideFeather||0));amount=Math.max(0,amount);
     if(!mask&&!amount&&!crop){ctx.drawImage(img,x,y,w,h);return;}
     var k=Math.min(1,1024/Math.max(w,h)),dw=Math.max(1,Math.ceil(w*k)),dh=Math.max(1,Math.ceil(h*k));
     feather.width=dw;feather.height=dh;fctx.globalCompositeOperation='source-over';fctx.globalAlpha=1;
@@ -1670,9 +1751,33 @@
     var x=el.x*U,y=el.y*U,w=el.w*U,h=el.h*U;
     ctx.save();ctx.beginPath();ctx.moveTo(x+w*.08,y+h*.36);ctx.quadraticCurveTo(x+w*.26,y-h*.04,x+w*.72,y+h*.08);ctx.quadraticCurveTo(x+w*1.04,y+h*.26,x+w*.91,y+h*.69);ctx.quadraticCurveTo(x+w*.72,y+h*1.02,x+w*.28,y+h*.94);ctx.quadraticCurveTo(x-w*.04,y+h*.78,x+w*.08,y+h*.36);ctx.closePath();ctx.clip();drawFragment(ctx,el,U);ctx.restore();
   }
+  function drawChromaticMandala(ctx,s,canvas,bg){
+    var m=s.rare,w=canvas.width,h=canvas.height,short=Math.min(w,h),R=short*m.scale,cx=w/2,cy=h/2,r=mulberry32(m.seed),tau=2*Math.PI;
+    ctx.save();ctx.translate(cx,cy);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+    // Rings share a rotational rhythm, but their pigments have soft, irregular
+    // boundaries. No outline, tiled ornament, external image or particle cloud.
+    for(var k=m.rings-1;k>=0;k--){
+      var radius=R*(.18+.82*(k+1)/m.rings),width=R*range(r,.085,.155),sectors=m.sectors;
+      var phase=m.phase+(k%2)*Math.PI/sectors+range(r,-.06,.06),base=pick(r,m.colors),alpha=range(r,.30,.62);
+      for(var j=0;j<sectors;j++){
+        var angle=phase+j*tau/sectors,rr=radius*range(r,.965,1.035),x=Math.cos(angle)*rr,y=Math.sin(angle)*rr,radial=width*range(r,.84,1.13),tangent=rr*Math.PI/sectors*range(r,.79,1.13);
+        var color=j%2===0?base:mix(base,m.colors[(k+j)%m.colors.length],.28);
+        ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(radial,tangent);
+        var g=ctx.createRadialGradient(0,0,0,0,0,1);
+        g.addColorStop(0,rgba(color,alpha));g.addColorStop(.54,rgba(color,alpha*.92));g.addColorStop(.84,rgba(color,alpha*.32));g.addColorStop(1,rgba(color,0));
+        ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+      }
+    }
+    var core=mix(m.colors[0],hironoAt(bg,.5),.57),cg=ctx.createRadialGradient(0,0,0,0,0,R*.24);
+    cg.addColorStop(0,rgba(core,.76));cg.addColorStop(.60,rgba(core,.42));cg.addColorStop(1,rgba(core,0));ctx.fillStyle=cg;ctx.fillRect(-R*.24,-R*.24,R*.48,R*.48);
+    if(m.word){var central=mix(hironoAt(bg,.5),core,.76),ink=lum(central)>.32?'#121918':'#F0F2E9';
+      ctx.fillStyle=rgba(ink,.19);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='300 '+Math.max(10,Math.min(26,Math.round(short*.034)))+'px "Inter","Noto Sans JP","Hiragino Sans",sans-serif';ctx.fillText(m.word,0,0,R*.36);}
+    ctx.restore();
+  }
   function render(s, canvas, backgroundBuffer) {
     var ctx=canvas.getContext('2d'),U=canvas.height,bg=hironoPalette(ENV.hirono);
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+    if(s.rare){if(backgroundBuffer){var rb=backgroundBuffer.getContext('2d');rb.globalAlpha=1;rb.globalCompositeOperation='source-over';drawHirono(rb,s,backgroundBuffer,bg);ctx.drawImage(backgroundBuffer,0,0);}else drawHirono(ctx,s,canvas,bg);drawChromaticMandala(ctx,s,canvas,bg);return;}
     if(backgroundBuffer){
       var bc=backgroundBuffer.getContext('2d');bc.globalAlpha=1;bc.globalCompositeOperation='source-over';
       drawHirono(bc,s,backgroundBuffer,bg);drawPaintMemory(bc,s,U);
@@ -1740,11 +1845,13 @@
     var rows = [[t.seed, seed], [t.state, String(index)], [t.light, LANG === 'ja' ? s.light.label_ja : s.light.label_en], [t.mode, t.modes[s.mode]],
       [t.fragments, titles.join(', ') || t.none], [t.algorithm, ALGORITHM_VERSION], [t.assets, LIB.assetSet]];
     var ja=LANG==='ja', missing=ja?'未取得・作用なし':'Unavailable — no effect';
+    if(s.rare){poemEl.textContent=s.rare.word||'';rows.push([ja?'稀少現象':'Rare phenomenon',ja?'色彩曼荼羅':'Chromatic mandala']);}
     if(s.scene){var sceneNames={balanced:'均衡','horizontal-band':'水平','vertical-band':'垂直',diagonal:'対角',radial:'放射','edge-cluster':'偏在','void-center':'中心の空白','large-field':'大色面',none:'通常','drawing-swarm':'群生',fragmentation:'分割','line-to-plane':'線から色面',absence:'不在','color-transfer':'色彩転移',recurrence:'再来'};function sn(k){return ja?(sceneNames[k]||k):k;}
       rows.push([ja?'空間構造':'Spatial structure',sn(s.scene.structure)]);var phenomena=[sn(s.scene.primary)];if(s.scene.secondary)phenomena.push(sn(s.scene.secondary));if(s.scene.recurrence!==null)phenomena.push(sn('recurrence'));rows.push([ja?'生成現象':'Scene phenomena',phenomena.join(' / ')]);}
     function stamped(v,unit){return v?v.value+' '+unit+' / '+v.time+' JST':missing;}
     if(s.myogi&&s.myogi.altitude!==null){rows.push([ja?'太陽高度｜妙義山':'Solar elevation | Mount Myogi',s.myogi.altitude.toFixed(1)+'° / '+ENV.myogi.time+' JST']);rows.push([ja?'妙義山の力':'Myogi field',ja?(s.myogi.gravity>0.12?'沈降':s.myogi.gravity<-.12?'上昇':'均衡'):(s.myogi.gravity>.12?'Descent':s.myogi.gravity<-.12?'Ascent':'Equilibrium')]);}
     if(s.moon&&s.moon.age!==null)rows.push([ja?'月相｜概算':'Lunar phase | Approx.',(ja?'相当月齢 ':'Phase-equivalent age ')+s.moon.age.toFixed(1)+(ja?'日・照明率 ':' d · illuminated ')+Math.round(s.moon.illumination*100)+'% / '+(s.moon.night>0?(ja?'夜間作用':'Night influence'):(ja?'日中・作用なし':'Daylight — inactive'))+' / '+s.moon.time+' JST']);
+    rows.push([ja?'潮位｜江の島沖（モデル）':'Sea level | Offshore Enoshima (model)',s.tide&&s.tide.level!==null?s.tide.level.toFixed(2)+' m MSL · '+Math.round(s.tide.normalized*100)+'% · '+(ja?({rising:'上げ潮',falling:'下げ潮',still:'静止'}[s.tide.trend]):s.tide.trend)+' / '+s.tide.time+' JST':missing]);
     rows.push([ja?'風｜神津島':'Wind | Kozushima',ENV.wind?ENV.wind.speed+' m/s · '+ENV.wind.direction+'° / '+ENV.wind.time+' JST':missing]);
     rows.push([ja?'現地気圧｜八方池':'Surface pressure | Happo Pond',stamped(ENV.pressure,'hPa')]);
     rows.push([ja?'降水量｜竹富島':'Precipitation | Taketomi',stamped(ENV.rain,'mm / 15 min')]);
@@ -1764,6 +1871,7 @@
     rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
     var dt=document.createElement('dt'),dd=document.createElement('dd'),source=document.createElement('a');
     dt.textContent=ja?'環境データ':'Environmental data';source.href='https://open-meteo.com/';source.textContent='Open-Meteo';source.target='_blank';source.rel='noopener noreferrer';dd.appendChild(source);dd.appendChild(document.createTextNode(ja?'（モデル推定値・広野町は通常入場時と約15分ごとに更新、共有URLは固定、CC BY 4.0）':' (model estimates; Hirono refreshes about every 15 minutes on live visits; shared links fixed; CC BY 4.0)'));dl.appendChild(dt);dl.appendChild(dd);
+    var mt=document.createElement('dt'),md=document.createElement('dd'),ma=document.createElement('a');mt.textContent=ja?'潮位モデル':'Tidal model';ma.href='https://open-meteo.com/en/docs/marine-weather-api';ma.target='_blank';ma.rel='noopener noreferrer';ma.textContent='Open-Meteo Marine / Meteo-France SMOC';md.appendChild(ma);md.appendChild(document.createTextNode(ja?'（EU Copernicus Marine Service Information。沿岸の推定値、実測ではない）':' (EU Copernicus Marine Service Information; coastal model estimates, not gauge observations)'));dl.appendChild(mt);dl.appendChild(md);
   }
   function present(i, forceCut) {
     cancelAnimationFrame(anim); clearTimeout(holdTimer);
@@ -1774,6 +1882,7 @@
       if(JSON.stringify(oldHirono)!==JSON.stringify(ENV.hirono))states=[];
     }
     if(myogiLive&&i!==index){var mt=myogiTime(Date.now());if(!ENV.myogi||ENV.myogi.time!==mt){ENV.myogi=myogiSun(mt);states=[];}}
+    if(i!==index&&updateTide())states=[];
     refreshHirono();
     var s = stateAt(i), from = document.createElement('canvas');
     from.width = canvas.width; from.height = canvas.height; from.getContext('2d').drawImage(canvas, 0, 0);
@@ -1948,6 +2057,6 @@
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
     poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus,
-    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, lunarPhase:lunarPhase, lunarField:lunarField, hironoPalette:hironoPalette, hironoAt:hironoAt,
+    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, lunarPhase:lunarPhase, lunarField:lunarField, tideField:tideField, tideAt:tideAt, tideRows:tideRows, rareIndex:rareIndex, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
