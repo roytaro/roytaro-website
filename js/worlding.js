@@ -24,20 +24,20 @@
   /* ------------------------------------------------------------ Interface text */
   var UI = {
     en: { skip: 'Skip to content', langSwitch: 'JP', enter: 'Enter', back: 'Return to the archive', newState: 'New state',
-      pause: 'Pause', resume: 'Resume', play: 'Play', fullscreen: 'Full screen', exitFull: 'Exit full screen', info: 'Info', exit: 'Exit',
+      pause: 'Pause', resume: 'Resume', play: 'Play', fullscreen: 'Full screen', exitFull: 'Exit full screen', info: 'Info', exit: 'Exit', closeLaw: 'Close',
       copy: 'Copy link to this state', copied: 'Copied.', loading: 'Gathering materials…',
       failed: 'The visual materials could not be loaded. The poems and light remain.',
       nocanvas: 'This browser cannot draw Worlding. The paintings and poems can be seen in Works and Poetry.',
       intro1: "A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.",
       intro2: "Every image comes from an existing painting or drawing. In English, poems draw on the artist's original English lines and AI-assisted translations of his Japanese poems. The final line is recomposed from this vocabulary and environmental conditions.",
       intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
-      note: "Composition depends on the window's proportions; the same seed, state and environmental snapshot reproduce the same arrangement at the same proportions.",
+      note: "Composition depends on the window's proportions; the same seed, state and environmental snapshot reproduce the same arrangement at the same proportions and in the same language.",
       seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
       poem: 'Poem', mode: 'Rhythm', none: '—', undated: 'undated',
       modes: { dense: 'dense', sparse: 'sparse', silence: 'silence' },
       describe: function (s) { return 'World state ' + (s.index + 1) + '. Light: ' + s.light.label_en + '. ' + s.elements.length + ' visual fragments' + (s.sun ? ', the Jade Sun is present' : '') + '. Poem: ' + s.poem.lines.join(' / '); } },
     ja: { skip: '本文へ移動', langSwitch: 'EN', enter: 'Enter', back: 'アーカイブへ戻る', newState: '次へ',
-      pause: '一時停止', resume: '再開', play: '再生', fullscreen: '全画面', exitFull: '全画面を終了', info: '情報', exit: '退出',
+      pause: '一時停止', resume: '再開', play: '再生', fullscreen: '全画面', exitFull: '全画面を終了', info: '情報', exit: '退出', closeLaw: '閉じる',
       copy: 'この状態へのリンクをコピー', copied: 'コピーしました。', loading: '素材を集めています…',
       failed: '絵画・ドローイングの断片を読み込めませんでした。詩と光のみで続けます。',
       nocanvas: 'このブラウザではWorldingを表示できません。作品と詩は「作品」「詩」のページでご覧いただけます。',
@@ -993,7 +993,7 @@
   }
 
   /* ------------------------------------------------------------ Transition + loop */
-  var stage, canvas, ctx, bufA, bufB, statusEl, info, infoBtn, pauseBtn, fullBtn;
+  var stage, canvas, ctx, bufA, bufB, statusEl, info, infoBtn, pauseBtn, fullBtn, law, lawBtn, lawClose;
   var seed, index = 0, states = [], fieldW = 1.6, paused = false, hiddenPause = false, holdTimer = null, holdLeft = 0, holdStart = 0, anim = null;
   function sizeCanvas() {
     var dprMax = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 1.25 : 2;
@@ -1108,13 +1108,25 @@
   var idleTimer = null;
   function wake() {
     document.body.classList.remove('w-idle'); clearTimeout(idleTimer);
-    idleTimer = setTimeout(function () { if (info.hidden) document.body.classList.add('w-idle'); }, 3500);
+    idleTimer = setTimeout(function () { if (info.hidden && (!law || law.hidden)) document.body.classList.add('w-idle'); }, 3500);
   }
 
   function start() {
     var enter = document.getElementById('w-enter');
     stage = document.getElementById('w-stage'); canvas = document.getElementById('w-canvas'); statusEl = document.getElementById('w-status');
     info = document.getElementById('w-info'); infoBtn = document.getElementById('w-info-btn'); pauseBtn = document.getElementById('w-pause'); fullBtn = document.getElementById('w-full');
+    law = document.getElementById('w-law'); lawBtn = document.getElementById('w-law-btn'); lawClose = document.getElementById('w-law-close');
+    var lawTitle = document.getElementById('w-law-title-' + LANG);
+    law.setAttribute('aria-labelledby',lawTitle.id);
+    lawClose.setAttribute('aria-label',LANG==='ja'?'世界の生成法則を閉じる':'Close Law');
+    function setLaw(open,restoreFocus){
+      if(open){info.hidden=true;infoBtn.setAttribute('aria-expanded','false');law.scrollTop=0;}
+      law.hidden=!open;lawBtn.setAttribute('aria-expanded',String(open));wake();
+      if(open)lawTitle.focus({preventScroll:true});
+      else if(restoreFocus)lawBtn.focus({preventScroll:true});
+    }
+    lawBtn.addEventListener('click',function(){setLaw(law.hidden,true);});
+    lawClose.addEventListener('click',function(){setLaw(false,true);});
     ctx = canvas.getContext && canvas.getContext('2d');
     bufA = document.createElement('canvas'); bufB = document.createElement('canvas');
     var m = /seed=([a-z0-9]{1,16})/i.exec(location.hash), n = /state=(\d{1,6})/.exec(location.hash);
@@ -1146,7 +1158,7 @@
     document.getElementById('w-new').addEventListener('click', function () { present(index + 1, REDUCED); statusEl.textContent = ''; });
     pauseBtn.addEventListener('click', function () { setPaused(!paused); });
     fullBtn.addEventListener('click', toggleFull);
-    infoBtn.addEventListener('click', function () { info.hidden = !info.hidden; infoBtn.setAttribute('aria-expanded', String(!info.hidden)); wake(); });
+    infoBtn.addEventListener('click', function () { if(info.hidden&&!law.hidden)setLaw(false,false); info.hidden = !info.hidden; infoBtn.setAttribute('aria-expanded', String(!info.hidden)); wake(); });
     document.getElementById('w-exit').addEventListener('click', function (ev) {
       if (document.fullscreenElement) { document.exitFullscreen(); }
     });
@@ -1157,6 +1169,8 @@
     });
     document.addEventListener('keydown', function (ev) {
       if (stage.hidden || ev.target.tagName === 'INPUT') return;
+      if (!law.hidden && ev.key === 'Escape') { ev.preventDefault(); setLaw(false,true); return; }
+      if (!law.hidden && law.contains(ev.target)) return;
       if (ev.key === 'n' || ev.key === 'N') { present(index + 1, REDUCED); }
       else if (ev.key === ' ' && ev.target === document.body) { ev.preventDefault(); setPaused(!paused); }
       else if (ev.key === 'f' || ev.key === 'F') { toggleFull(); }
