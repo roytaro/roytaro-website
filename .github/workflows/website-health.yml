@@ -1,0 +1,53 @@
+name: Website Health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 21 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/website-health.yml'
+      - 'scripts/website-health.py'
+      - 'scripts/notify-health.py'
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: website-health
+  cancel-in-progress: false
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check archive, translations, links, policy and site health
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            python3 scripts/website-health.py --report "$RUNNER_TEMP/health-report.txt"
+          else
+            python3 scripts/website-health.py --live --report "$RUNNER_TEMP/health-report.txt"
+          fi
+      - name: Email problems and maintain GitHub issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEALTH_SMTP_PASSWORD: ${{ secrets.HEALTH_SMTP_PASSWORD }}
+          CHECK_KIND: Website Health
+          CHECK_OK: ${{ job.status == 'success' && '1' || '0' }}
+        run: python3 scripts/notify-health.py "$RUNNER_TEMP/health-report.txt"
+      - name: Retain diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-health-report
+          path: ${{ runner.temp }}/health-report.txt
+          if-no-files-found: ignore
+          retention-days: 14

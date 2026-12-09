@@ -1,0 +1,68 @@
+name: Living Archive
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'data/works.json'
+      - 'data/works-zh-hant.json'
+      - 'data/exhibitions.json'
+      - 'data/exhibitions-zh-hant.json'
+      - 'data/site.json'
+      - 'assets/**'
+      - 'scripts/living-archive.cjs'
+      - 'scripts/archive-manifest.json'
+      - '.github/workflows/living-archive.yml'
+permissions:
+  contents: write
+  pages: write
+  issues: write
+concurrency:
+  group: living-archive-main
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate reviewed multilingual archive
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/living-archive.cjs 2>&1 | tee "$RUNNER_TEMP/archive-report.txt"
+          node --check js/main.js
+          node --check js/atlas.js
+          node --check js/worlding.js
+      - name: Commit generated files and request Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- data/works-zh-hant.json data/exhibitions-zh-hant.json scripts/archive-manifest.json js/main.js sitemap.xml index.html works exhibitions about ja zh-hant
+            git commit -m "Living Archive: synchronize approved archive data"
+            git push origin HEAD:main
+            # GITHUB_TOKEN commits do not trigger branch Pages automatically.
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" >> "$RUNNER_TEMP/archive-report.txt" || { echo "Generated files committed, but Pages rebuild request failed; check Pages publishing source." | tee -a "$RUNNER_TEMP/archive-report.txt"; exit 1; }
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" >> "$RUNNER_TEMP/archive-report.txt"
+          else
+            echo "No generated updates required."
+          fi
+      - name: Report failure or resolve previous issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEALTH_SMTP_PASSWORD: ${{ secrets.HEALTH_SMTP_PASSWORD }}
+          CHECK_KIND: Living Archive
+          CHECK_OK: ${{ job.status == 'success' && '1' || '0' }}
+        run: python3 scripts/notify-health.py "$RUNNER_TEMP/archive-report.txt"
