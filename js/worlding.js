@@ -59,7 +59,7 @@
   var t = UI[LANG];
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i18n]').forEach(function (el) { var k = el.getAttribute('data-i18n'); if (t[k]) el.textContent = t[k]; });
-  document.querySelectorAll('[data-href-' + LANG + ']').forEach(function (el) { el.setAttribute('href', el.getAttribute('data-href-' + LANG)); });
+  document.querySelectorAll('[data-href-' + LANG.toLowerCase() + ']').forEach(function (el) { el.setAttribute('href', el.getAttribute('data-href-' + LANG.toLowerCase())); });
   var langLink = document.querySelector('.w-lang');
   if (langLink) { langLink.setAttribute('href', LANG === 'ja' ? '?lang=en' : '?lang=ja'); langLink.setAttribute('lang', LANG === 'ja' ? 'en' : 'ja'); }
   var zhLink=document.getElementById('w-lang-zh'),enLink=document.getElementById('w-lang-en'); if(zhLink)zhLink.hidden=LANG==='zh-Hant'; if(enLink)enLink.hidden=LANG!=='zh-Hant';
@@ -1992,8 +1992,8 @@
     var dl = document.getElementById('w-info-list'); dl.textContent = '';
     rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
     var dt=document.createElement('dt'),dd=document.createElement('dd'),source=document.createElement('a');
-    dt.textContent=LANG==='zh-Hant'?'環境資料':ja?'環境データ':'Environmental data';source.href='https://open-meteo.com/';source.textContent='Open-Meteo';source.target='_blank';source.rel='noopener noreferrer';dd.appendChild(source);dd.appendChild(document.createTextNode(ja?'（モデル推定値・広野町は通常入場時と約15分ごとに更新、共有URLは固定、CC BY 4.0）':' (model estimates; Hirono refreshes about every 15 minutes on live visits; shared links fixed; CC BY 4.0)'));dl.appendChild(dt);dl.appendChild(dd);
-    var mt=document.createElement('dt'),md=document.createElement('dd'),ma=document.createElement('a');mt.textContent=LANG==='zh-Hant'?'潮位模型':ja?'潮位モデル':'Tidal model';ma.href='https://open-meteo.com/en/docs/marine-weather-api';ma.target='_blank';ma.rel='noopener noreferrer';ma.textContent='Open-Meteo Marine / Meteo-France SMOC';md.appendChild(ma);md.appendChild(document.createTextNode(ja?'（EU Copernicus Marine Service Information。沿岸の推定値、実測ではない）':' (EU Copernicus Marine Service Information; coastal model estimates, not gauge observations)'));dl.appendChild(mt);dl.appendChild(md);
+    dt.textContent=LANG==='zh-Hant'?'環境資料':ja?'環境データ':'Environmental data';source.href='https://open-meteo.com/';source.textContent='Open-Meteo';source.target='_blank';source.rel='noopener noreferrer';dd.appendChild(source);dd.appendChild(document.createTextNode(LANG==='zh-Hant'?'（模型估算值；廣野町於一般造訪時約每15分鐘更新；分享連結固定；CC BY 4.0）':ja?'（モデル推定値・広野町は通常入場時と約15分ごとに更新、共有URLは固定、CC BY 4.0）':' (model estimates; Hirono refreshes about every 15 minutes on live visits; shared links fixed; CC BY 4.0)'));dl.appendChild(dt);dl.appendChild(dd);
+    var mt=document.createElement('dt'),md=document.createElement('dd'),ma=document.createElement('a');mt.textContent=LANG==='zh-Hant'?'潮位模型':ja?'潮位モデル':'Tidal model';ma.href='https://open-meteo.com/en/docs/marine-weather-api';ma.target='_blank';ma.rel='noopener noreferrer';ma.textContent='Open-Meteo Marine / Meteo-France SMOC';md.appendChild(ma);md.appendChild(document.createTextNode(LANG==='zh-Hant'?'（EU Copernicus Marine Service Information；沿岸模型估算值，非實測）':ja?'（EU Copernicus Marine Service Information。沿岸の推定値、実測ではない）':' (EU Copernicus Marine Service Information; coastal model estimates, not gauge observations)'));dl.appendChild(mt);dl.appendChild(md);
   }
   function present(i, forceCut) {
     cancelAnimationFrame(anim); clearTimeout(holdTimer);

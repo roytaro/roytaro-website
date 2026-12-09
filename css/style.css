@@ -260,3 +260,5 @@ html[lang="ja"] .statement { line-height: 2.05; }
 /* Bilingual typography */
 .about-name .name-reading { font-size: 0.5em; font-weight: 300; margin-left: .35em; }
 strong, b { font-weight: 400; }
+
+.lang-switch{white-space:nowrap}.lang-switch a+a{margin-left:.25em}@media(max-width:760px){.lang-switch{white-space:normal}}
