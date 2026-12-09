@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.5.1. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.5.2. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.5.1';
+  var ALGORITHM_VERSION = '0.5.2';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -153,7 +153,7 @@
   // Quoted lines are kept intact. Only the final line may be recomposed from attested author vocabulary.
   function preparePoem(p) {
     var stanzas = p.text.split(/\n\s*\n/).map(function (s) { return s.split('\n').filter(function (l) { return l.trim(); }); }).filter(function (s) { return s.length; });
-    return { id: p.id, date: p.date, stanzas: stanzas, source: p.source_url, project: p.project, sourceKind:p.source_kind||'original' };
+    return { id: p.id, date: p.date, stanzas: stanzas, source: p.source_url, project: p.project, sourceKind:p.source_kind||'original', rawText:p.text };
   }
   function isJa(s) { return /[぀-ヿ一-鿿]/.test(s) && !/[A-Za-z]{3,}/.test(s); }
 
@@ -324,22 +324,89 @@
     }
     return 1;
   }
-  function poeticLastLine(seed,index,quoted,sourceLast,previous,env){
-    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line-v2'),c=poeticClimate(env||ENV);
+  // The author's original lines, including the spaces between them, form a
+  // small empirical prosody model. Translations supply words, not style data.
+  var styleLibrary=null,styleProfiles=null;
+  function lineLanguage(l){return /[ぁ-んァ-ヶ一-龯]/.test(l)?'ja':isEnglishLine(l)?'en':null;}
+  function openEnding(l,ja){
+    l=l.trim();
+    var m=ja?l.match(/(ように|ような|とき|から|まで|の|に|へ|を|が|は|と|で)$/):l.toLowerCase().match(/\b(of|in|to|the|and|like|when|as|under|with|from|you|are|is|into)$/);
+    return m?m[0]:'';
+  }
+  function styleTokens(l,nouns,ja){
+    var out=[],str=l.toLowerCase();
+    if(ja){for(var i=0;i<str.length;){var n=nouns.find(function(v){return str.slice(i,i+v.length)===v;});if(n){out.push(n);i+=n.length;}else i++;}}
+    else (str.match(/[a-z]+/g)||[]).forEach(function(w){if(nouns.indexOf(w)>=0)out.push(w);});
+    return out;
+  }
+  function makePoeticStyle(poems,lex){
+    if(styleLibrary===poems&&styleProfiles)return styleProfiles;
+    var profiles={};
+    ['ja','en'].forEach(function(lang){
+      var ja=lang==='ja',ns=(ja?lex.jaN:lex.enN).slice().sort(function(a,b){return b.length-a.length;}),p={nouns:ns,lines:0,poems:0,gaps:0,gapSamples:[],cuts:0,short:0,open:0,repeats:0,echoes:0,pair:{},domains:{},lengths:[],ends:{},sound:0,adjacent:0};
+      function add(map,k,v){map[k]=(map[k]||0)+v;}
+      poems.filter(function(poem){return poem.sourceKind!=='ai_translation';}).forEach(function(poem){
+        var raw=poem.rawText||poem.stanzas.map(function(st){return st.join('\n');}).join('\n\n'),history=[],blanks=0,used=false;
+        raw.split(/\r?\n/).forEach(function(rawLine){
+          if(!rawLine.trim()){if(history.length)blanks++;return;}
+          if(lineLanguage(rawLine)!==lang){history=[];blanks=0;return;}
+          used=true;var l=rawLine.trim(),tokens=styleTokens(l,ns,ja),end=openEnding(l,ja),prev=history[history.length-1];
+          p.lines++;var len=ja?l.replace(/\s/g,'').length:l.split(/\s+/).length;p.lengths.push(len);
+          if(len<=(ja?4:2))p.short++;
+          if(end){p.open++;add(p.ends,end,1);}
+          if(ja?/\S[ 　]+\S/.test(l):/\S(?: {2,}|\s[—–]\s)\S/.test(l))p.cuts++;
+          if(prev){p.adjacent++;if(blanks)p.gaps++;p.gapSamples.push(Math.min(blanks,3));if(tokens.some(function(n){return prev.tokens.indexOf(n)>=0;}))p.echoes++;if(rhyme(l,prev.line,ja)>0)p.sound++;}
+          if(new Set(tokens).size<tokens.length)p.repeats++;
+          tokens.forEach(function(a,i){
+            tokens.slice(i+1).forEach(function(b){if(a!==b){add(p.pair,a+'|'+b,1);add(p.pair,b+'|'+a,.65);add(p.domains,domain(a,ja)+'|'+domain(b,ja),1);}});
+            history.slice(-3).forEach(function(h,j,arr){var w=1/(1+arr.length-j+(blanks?.75:0));h.tokens.forEach(function(b){if(a!==b){add(p.pair,b+'|'+a,w);add(p.domains,domain(b,ja)+'|'+domain(a,ja),w);}});});
+          });
+          history.push({line:l,tokens:tokens});if(history.length>3)history.shift();blanks=0;
+        });if(used)p.poems++;
+      });
+      p.domainMax=Math.max.apply(null,[1].concat(Object.keys(p.domains).map(function(k){return p.domains[k];})));profiles[lang]=p;
+    });styleLibrary=poems;styleProfiles=profiles;return profiles;
+  }
+  function styleRate(p,k,denom){return p[k]/Math.max(1,p[denom||'lines']);}
+  function stylePair(p,a,b,ja){
+    if(!a||!b||a===b)return 1;
+    var pair=p.pair[a+'|'+b]||0,rev=p.pair[b+'|'+a]||0,d=p.domains[domain(a,ja)+'|'+domain(b,ja)]||0;
+    return .72+.36*Math.sqrt(d/p.domainMax)+.58*Math.min(1,Math.log1p(pair+rev*.5)/1.7);
+  }
+  function styleAlliteration(a,b,ja){
+    if(!a||!b||a===b)return 0;if(!ja)return a[0]===b[0]?.8:0;
+    var x=vowels(jaReading(a)),y=vowels(jaReading(b));
+    if(!x||!y||x[0]==='?'||y[0]==='?')return 0;
+    return x.slice(0,2)===y.slice(0,2)&&x.length>1?.8:x[0]===y[0]?.28:0;
+  }
+  function poeticLayout(seed,index,poem,env,details){
+    var ja=lineLanguage(poem.lines[poem.lines.length-1])==='ja',lex=poeticVocabulary(LIB.poems),style=makePoeticStyle(LIB.poems,lex)[ja?'ja':'en'];
+    var r=rngFor(seed,index,'poetic-silence'),c=poeticClimate(env),n=poem.lines.length,offsets=[],pos=0,gap=0;
+    if(poem.generatedLine&&n>1){
+      var chance=clamp(styleRate(style,'gaps','adjacent')*(details&&details.mode==='silence'?1.55:.88),.04,.64);
+      if(r()<chance){var samples=style.gapSamples.filter(function(x){return x>0;});gap=clamp((samples.length?pick(r,samples):1)*.43+range(r,.02,.18),.35,1.1)*(1-c.pressure*.12);}
+    }
+    for(var i=0;i<n;i++){if(i===n-1)pos+=gap;offsets.push(pos);pos++;}
+    return {offsets:offsets,gap:gap,units:pos};
+  }
+  function poeticLastLine(seed,index,quoted,sourceLast,previous,env,details){
+    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line-v3'),c=poeticClimate(env||ENV);
     var anchor=quoted[quoted.length-1]||sourceLast||'',ja=/[ぁ-んァ-ヶ一-龯]/.test(anchor);
     if(!ja&&!/[A-Za-z]/.test(anchor))return null;
     var ns=ja?lex.jaN:lex.enN,vs=ja?lex.jaV:lex.enV,ps=ja?lex.jaP:lex.enP,g=POETIC_GROUPS[ja?'ja':'en'],ms=ja?lex.jaM:lex.enM,ls=ja?lex.jaL:lex.enL;
     if(ns.length<2)return null;
+    var style=makePoeticStyle(LIB.poems,lex)[ja?'ja':'en'],anchorNouns=styleTokens(anchor,style.nouns,ja),anchorEnd=openEnding(anchor,ja);
     var context=quoted.join(' ').toLowerCase(),prior=(previous||'').toLowerCase();
     function inText(n,t){return ja?t.indexOf(n)>=0:new RegExp('(?:^|[^a-z])'+n+'(?:$|[^a-z])','i').test(t);}
     function echo(n){return inText(n,context);}
     var familiar=ns.filter(echo),fresh=ns.filter(function(n){return !echo(n);});
     var excluded=new Set(quoted.map(poeticNormalize));if(previous)excluded.add(poeticNormalize(previous));
-    var mode=weighted(r,['measured','resonant','open','rupture'],function(m){return {measured:ja?32:20,resonant:28,open:29,rupture:ja?11:23}[m];});
+    var mode=weighted(r,['measured','resonant','open','rupture','echo','silence'],function(m){return {measured:ja?23:15,resonant:18+styleRate(style,'sound','adjacent')*24,open:12+styleRate(style,'open')*35,rupture:9+styleRate(style,'cuts')*25,echo:8+styleRate(style,'echoes','adjacent')*40,silence:9+styleRate(style,'gaps','adjacent')*24}[m];});
+    if(details)details.mode=mode;
     var target=ja?(c.pressure>0.45?pick(r,[5,7,7,12]):c.pressure< -0.45?pick(r,[12,12,17,7]):pick(r,[5,7,7,12,12,17])):pick(r,[3,4,5,6,8]);
     var endings=quoted.slice(-3),candidates=[],seen=new Set(),soundCache={};
     function has(p){return ps.indexOf(p)>=0;}
-    function noun(pool){return weighted(r,pool,function(n){return poeticNounWeight(n,g,c)*(inText(n,prior)?0.3:1);});}
+    function noun(pool){return weighted(r,pool,function(n){var connection=anchorNouns.length?Math.max.apply(null,anchorNouns.map(function(a){return stylePair(style,a,n,ja);})):1;return poeticNounWeight(n,g,c)*(inText(n,prior)?0.3:1)*(mode==='rupture'?1:connection);});}
     function verb(n){return vs.length?weighted(r,vs,function(v){return poeticVerbWeight(v,g,c)*verbAffinity(v,n,ja)*(context.indexOf(v)>=0?0.05:1);}):null;}
     function add(line,kind,a,b,v,form){
       var key=poeticNormalize(line),len=ja?line.replace(/\s/g,'').length:line.trim().split(/\s+/).length;
@@ -354,18 +421,29 @@
       if(ja&&line.indexOf('　')>=0){var m=line.split('　').map(function(x){return moraCount(jaReading(x));});if(m.length===2&&((m[0]===5&&m[1]===7)||(m[0]===7&&m[1]===5)))meter=1.4;}
       var length=0.06+Math.exp(-Math.pow((len-(ja?9-c.pressure*3.3:4.5-c.pressure*1.6))/(ja?3.0:1.7),2)/2);
       var sound=endings.reduce(function(n,l){return Math.max(n,rhyme(line,l,ja));},0);
-      if(a&&b){var k=a+'|'+b;if(soundCache[k]===undefined)soundCache[k]=rhyme(a,b,ja);sound+=soundCache[k]*0.5;}
+      if(a&&b){var k=a+'|'+b;if(soundCache[k]===undefined)soundCache[k]=rhyme(a,b,ja)+styleAlliteration(a,b,ja);sound+=soundCache[k]*0.65;}
       var visual=a&&b?(domain(a,ja)!==domain(b,ja)?1.5:0.75):0.95;
       if(a&&b&&domain(a,ja)===4&&domain(b,ja)===4)visual*=0.3;
-      var contextWeight=a&&echo(a)||b&&echo(b)?1.16:1;
+      var contextWeight=a&&echo(a)||b&&echo(b)?(mode==='echo'?2.3:1.13):(mode==='echo'?.7:1);
+      var relation=stylePair(style,a,b,ja),end=openEnding(line,ja),short=len<=(ja?4:2);
+      if(anchorNouns.length)relation*=Math.sqrt(stylePair(style,anchorNouns[anchorNouns.length-1],b||a,ja));
+      if(mode==='rupture')relation=1.12/relation;
+      if(end){relation*=.85+Math.min(.9,(style.ends[end]||0)/Math.max(1,style.open)*4);if(end===anchorEnd)relation*=.48;}
+      if(anchorEnd&&form==='continuation')relation*=1.85;
+      if(short)relation*=.8+styleRate(style,'short')*1.5;
       var link=c.wet===null?1:kind==='subject'?1.7-1.25*c.wet:kind==='belonging'?1.1-0.25*c.wet:kind==='parallel'?0.75+1.7*c.wet:0.65+2.6*c.wet;
       var f=mode==='measured'?(0.15+2.6*meter):mode==='resonant'?(0.55+sound*2.3)*(0.7+0.6*meter):mode==='open'?(form==='open'||form==='cut'?2.6:0.38):(form==='cut'||form==='fragment'?2.1:form==='open'?1.1:0.72);
+      if(mode==='echo')f=(form==='repeat'?3:.65+sound*1.4)*(a&&echo(a)||b&&echo(b)?1.5:.8);
+      if(mode==='silence')f=(short?2.2:.7)*(end||form==='open'||form==='cut'?1.8:.55);
+      if(form==='continuation')f*=anchorEnd?1.35:.35;
+      if(form==='hanging')f*=mode==='open'||mode==='silence'?2:.42;
+      if(form==='repeat'&&mode!=='echo')f*=.20;
       if(form==='plain')f*=0.32;
       if(form==='image')f*=1.22;
       if(!ja&&line.indexOf('—')>=0)f*=mode==='rupture'?0.9:0.35;
       if(v)f*=verbAffinity(v,b||a,ja)*(c.wind===null?1.1:1.0+c.wind*0.8);
       if(a&&inText(a,prior)||b&&inText(b,prior))f*=0.55;
-      candidates.push({line:line,weight:Math.max(0.001,length*visual*contextWeight*link*f)});
+      candidates.push({line:line,weight:Math.max(0.001,length*visual*contextWeight*link*f*relation)});
     }
     for(var i=0;i<32;i++){
       var a=noun(familiar.length&&r()<0.30?familiar:ns),b=noun(fresh.length?fresh:ns);
@@ -389,6 +467,17 @@
         if(v&&has('が')&&has('に'))add(a+'に'+b+'が'+v,'spatial',a,b,v,'image');
         if(va&&has('が'))add(a+'が'+va,'subject',a,null,va,'plain');
         if(m&&r()<0.4)add(m+b,'subject',b,null,null,'open');
+        if(mode==='open'||mode==='silence'||mode==='rupture'){
+          var tails=['に','へ','を','が','と','の'].filter(function(t){return style.ends[t]>0;});
+          if(tails.length&&m)add(m+b+weighted(r,tails,function(t){return style.ends[t];}),'spatial',b,null,null,'hanging');
+          if(has('の')&&!/の/.test(a)&&has('へ'))add(a+'の'+b+'へ','spatial',a,b,null,'hanging');
+          if(style.ends['ように']&&has('の'))add(b+'のように','parallel',b,null,null,'hanging');
+        }
+        if(anchorEnd&&v&&has('に'))add(b+'に'+v,'spatial',b,null,v,'continuation');
+        if(anchorEnd&&v)add(v,'subject',null,null,v,'continuation');
+        if(mode==='echo'&&has('へ')&&has('の')&&!/の/.test(a))add(a+'へ　'+a+'の'+b,'parallel',a,b,null,'repeat');
+        if(mode==='echo'&&has('と')&&m)add(a+'と　'+m+a,'parallel',a,null,null,'repeat');
+        if(mode==='silence')add(b,'subject',b,null,null,'open');
       }else{
         if(m&&has('in'))add(m+' '+b+' in the '+a,'spatial',a,b,null,'image');
         if(m&&has('under'))add(m+' '+b+' under the '+a,'spatial',a,b,null,'image');
@@ -404,6 +493,16 @@
         if(has('in'))add(a+' in the '+b,'spatial',a,b,null,'open');
         if(has('of'))add('the '+a+' of the '+b,'belonging',a,b,null,'plain');
         if(m&&has('and'))add(m+' '+a+' and '+b,'parallel',a,b,null,'fragment');
+        if(mode==='open'||mode==='silence'||mode==='rupture'){
+          var tails=['of','in','to','like','and'].filter(function(t){return style.ends[t]>0&&has(t);});
+          if(tails.length&&m)add(m+' '+b+' '+weighted(r,tails,function(t){return style.ends[t];}),'spatial',b,null,null,'hanging');
+          if(has('like'))add('like '+(m?m+' ':'')+b,'parallel',b,null,null,'hanging');
+        }
+        if(anchorEnd&&v)add(v,'subject',null,null,v,'continuation');
+        if(anchorEnd&&m)add(m+' '+b,'subject',b,null,null,'continuation');
+        if(mode==='echo'&&has('of'))add(a+'  '+a+' of '+b,'parallel',a,b,null,'repeat');
+        if(mode==='echo'&&has('like'))add(a+' like '+(m?m+' ':'')+b,'parallel',a,b,null,'repeat');
+        if(mode==='silence')add(b,'subject',b,null,null,'open');
       }
     }
     if(!candidates.length)return null;
@@ -714,10 +813,13 @@
     if (st.length <= 6) lines = st.slice();
     else { var n = 2 + Math.floor(r() * 4), start = Math.floor(r() * (st.length - n + 1)); lines = st.slice(start, start + n); }
     var quoted=lines.length>1?lines.slice(0,-1):lines.slice(),sourceLast=lines[lines.length-1];
-    var finalLine=poeticLastLine(seed,index,quoted,sourceLast,prev&&prev.poem.generatedLine,ENV);
+    var poemDetails={};
+    var finalLine=poeticLastLine(seed,index,quoted,sourceLast,prev&&prev.poem.generatedLine,ENV,poemDetails);
     if(finalLine)lines=quoted.concat([finalLine]);
     var chars = lines.join('').length;
     s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')), generatedLine:finalLine, quotedLines:finalLine?quoted:lines.slice(), sourceKind:P.sourceKind||'original' };
+    s.poem.form=poemDetails.mode||null;
+    s.poem.spacing=poeticLayout(seed,index,s.poem,ENV,poemDetails);
     s.poem.vertical = s.poem.ja && lines.length <= 6 && Math.max.apply(null, lines.map(function (l) { return l.length; })) <= 16 && r() < 0.55;
 
     // Rule 3 — the length of the poem changes how many forms the world can hold (more words, more void).
@@ -851,8 +953,11 @@
     // Rule 7 — density ↔ poem: the poem appears where the field is least occupied.
     var fs = Math.min(0.028,W*0.06), lineH = s.poem.ja ? 1.9 : 1.6, maxLen = Math.max.apply(null, lines.map(function (l) { return l.length; }));
     var tw, th;
-    if (s.poem.vertical) { tw = lines.length * fs * lineH; th = Math.min(0.8, maxLen * fs * 1.05); }
-    else { tw = Math.min(W * 0.8, maxLen * fs * (s.poem.ja ? 1.0 : 0.5)); th = lines.length * fs * lineH; }
+    var units=s.poem.spacing.units;
+    if(s.poem.vertical)fs=Math.min(fs,W*0.86/Math.max(1,units*lineH),0.78/Math.max(1,maxLen*1.05));
+    else fs=Math.min(fs,0.76/Math.max(1,units*lineH));
+    if (s.poem.vertical) { tw = units * fs * lineH; th = Math.min(0.8, maxLen * fs * 1.05); }
+    else { tw = Math.min(W * 0.8, maxLen * fs * (s.poem.ja ? 1.0 : 0.5)); th = units * fs * lineH; }
     var bestP = null, bestPS = -1e9;
     for (var q2 = 0; q2 < 36; q2++) {
       var pp=goldenCandidate(r,field,W,1,q2);
@@ -1203,7 +1308,7 @@
     });
   }
   function drawPoem(ctx, s, U, bg) {
-    var p = s.poem, box = s.poemBox, fs = Math.round(clamp(s.poemSize * U, 14, 28));
+    var p = s.poem, box = s.poemBox, fs = Math.round(clamp(s.poemSize * U, 10, 28)),offsets=p.spacing?p.spacing.offsets:null;
     var pale=bg?localPale(bg,box.y+box.h/2):s.groundLight;
     var ink = pale ? 'rgba(32,33,31,0.9)' : 'rgba(232,238,232,0.92)';
     ctx.font = '300 ' + fs + 'px "Inter","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
@@ -1213,7 +1318,7 @@
     if (p.vertical) { // columns from right to left
       var x0 = box.x * U + box.w * U - lh;
       p.lines.forEach(function (line, i) {
-        var x = x0 - i * lh, y = box.y * U;
+        var x = x0 - (offsets?offsets[i]:i) * lh, y = box.y * U;
         Array.from(line).forEach(function (ch, j) {
           var dx = /[、。，．]/.test(ch) ? fs * 0.55 : 0, dy = /[、。，．]/.test(ch) ? -fs * 0.55 : 0;
           if (/[ー―…〜（）「」『』]/.test(ch)) {
@@ -1223,7 +1328,7 @@
       });
     } else {
       ctx.textAlign = 'left';
-      p.lines.forEach(function (line, i) { ctx.fillText(line, box.x * U, box.y * U + i * lh, Math.max(10, (s.W - box.x - 0.03) * U)); });
+      p.lines.forEach(function (line, i) { ctx.fillText(line, box.x * U, box.y * U + (offsets?offsets[i]:i) * lh, Math.max(10, (s.W - box.x - 0.03) * U)); });
     }
     ctx.shadowBlur = 0;
   }
@@ -1277,7 +1382,8 @@
   function describe(s) {
     canvas.setAttribute('aria-label', t.describe(s));
     var poemEl = document.getElementById('w-poem-text');
-    poemEl.textContent = s.poem.lines.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated);
+    var shown=s.poem.lines.slice();if(s.poem.spacing&&s.poem.spacing.gap>0.55&&shown.length>1)shown.splice(shown.length-1,0,'');
+    poemEl.textContent = shown.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated);
     if(s.poem.sourceKind==='ai_translation')poemEl.textContent+='\n(Quoted lines: AI-assisted English translation of the artist’s Japanese poem)';
     if(s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the English corpus and environmental conditions)');
     var titles = s.elements.map(function (e) {
@@ -1488,7 +1594,7 @@
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
-    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, prepareCorpus:prepareCorpus,
+    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
