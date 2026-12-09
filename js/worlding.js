@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.4.2. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.4.3. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.4.2';
+  var ALGORITHM_VERSION = '0.4.3';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -29,7 +29,7 @@
       failed: 'The visual materials could not be loaded. The poems and light remain.',
       nocanvas: 'This browser cannot draw Worlding. The paintings and poems can be seen in Works and Poetry.',
       intro1: "A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.",
-      intro2: "Every image comes from an existing painting or drawing, and every word is the artist's own. A program pairs image and word, moment by moment.",
+      intro2: "Every image comes from an existing painting or drawing. The poem begins with the artist's own lines; its final line is recomposed by a program from words in the artist's poems.",
       intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
       note: "Composition depends on the window's proportions; the same seed, state and environmental snapshot reproduce the same arrangement at the same proportions.",
       seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
@@ -42,7 +42,7 @@
       failed: '絵画・ドローイングの断片を読み込めませんでした。詩と光のみで続けます。',
       nocanvas: 'このブラウザではWorldingを表示できません。作品と詩は「作品」「詩」のページでご覧いただけます。',
       intro1: "自動生成プロジェクト。Roy Taroの絵画・ドローイングの断片と詩の行が、移り変わる光のもとで新しく結びつき、訪れるたびに異なるイメージがあらわれます。",
-      intro2: "画像はすべて既存の絵画やドローイングに由来し、言葉はすべて作家自身のものです。プログラムが毎瞬間、画像と言葉を結びつけます。",
+      intro2: "画像はすべて既存の絵画やドローイングに由来します。詩の行は作家自身の詩から引用され、最後の一行だけが作家の詩の語彙からプログラムによって生成されます。",
       intro3: '静止した画面と、無音。ときどき新しい状態があらわれます。いつでも一時停止できます。',
       note: '構図は画面の縦横比によって変わります。同じシード・状態番号・環境情報は、同じ縦横比で同じ配置を再現します。',
       seed: 'シード', state: '状態', algorithm: 'アルゴリズム', assets: '素材セット', light: '光', fragments: '絵画の断片',
@@ -148,12 +148,75 @@
         });
       });
   }
-  // A poem is used by line, stanza or whole poem — never by shuffled words (spec 11.4).
+  // Quoted lines are kept intact. Only the final line may be recomposed from attested author vocabulary.
   function preparePoem(p) {
     var stanzas = p.text.split(/\n\s*\n/).map(function (s) { return s.split('\n').filter(function (l) { return l.trim(); }); }).filter(function (s) { return s.length; });
     return { id: p.id, date: p.date, stanzas: stanzas, source: p.source_url, project: p.project };
   }
   function isJa(s) { return /[぀-ヿ一-鿿]/.test(s) && !/[A-Za-z]{3,}/.test(s); }
+
+
+  /* ------------------------------------------------------------ Poetic recomposition */
+  // Curated candidate vocabulary, admitted only if attested in the enabled poems.
+  // Japanese candidates are checked against the original lines; English uses word boundaries.
+  var POETIC_CANDIDATES={
+    jaN:'山|山々|庭|草木|樹|樹々|葉むら|星|星たち|眼|水辺|海|雲|空|銀河|陽|橋|光|月|夜|草原|大地|森|世界|風景|水平線|地平|川|島|波|火|炎|太陽|記憶|沈黙|雪原|月光|流星|水晶|繭|井戸|影|木立|石|光の雪|星の網|銀の網|世界の果て|海の果て|空の果て'.split('|'),
+    jaV:'立ちあがる|こぼれる|かがやく|溶けていく|燃える|流れる|ひろがる|浮かびあがる|沈んでいる|息づいている|点滅する|眠る|夢みる|見つめる|消えていく|あらわれる|時を待つ|回転する|過ぎ去っていく'.split('|'),
+    enN:'mountain garden sea sky light night fire world island tree horizon moon land river shadow wind landscape flame meadow cloud sun starlight water dream abyss echo stream star flower spring winter'.split(' '),
+    enV:'is radiant|is calm|is silent|is embossed|falls|leaks|gleams|burns|dreams|rises'.split('|'),
+    jaP:['の','が','に','へ','から','と','で'],enP:['the','of','in','under','and','from','to','with','above']
+  };
+  var poeticLibrary=null,poeticCache=null;
+  function poeticVocabulary(poems){
+    if(poeticLibrary===poems&&poeticCache)return poeticCache;
+    var all=poems.reduce(function(a,p){return a.concat.apply(a,p.stanzas);},[]);
+    var ja=all.filter(function(l){return /[ぁ-んァ-ヶ一-龯]/.test(l);});
+    var en=all.filter(function(l){return /[A-Za-z]/.test(l)&&!/[ぁ-んァ-ヶ一-龯]/.test(l);});
+    var jt=ja.join('\n'),et=en.join('\n').toLowerCase(),seen=new Set(all.map(poeticNormalize));
+    function hasJa(x){return jt.indexOf(x)>=0;}
+    function hasEn(x){return new RegExp('(?:^|[^a-z])'+x+'(?:$|[^a-z])','i').test(et);}
+    poeticLibrary=poems;poeticCache={seen:seen};
+    Object.keys(POETIC_CANDIDATES).forEach(function(k){poeticCache[k]=POETIC_CANDIDATES[k].filter(k.slice(0,2)==='ja'?hasJa:hasEn);});
+    return poeticCache;
+  }
+  function poeticNormalize(l){return l.trim().toLowerCase().replace(/[\s\u3000、。,.!?！？「」『』]/g,'');}
+  function poeticLastLine(seed,index,quoted,sourceLast,previous){
+    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line');
+    var anchor=quoted[quoted.length-1]||sourceLast||'',ja=/[ぁ-んァ-ヶ一-龯]/.test(anchor),en=/[A-Za-z]/.test(anchor)&&!ja;
+    if(!ja&&!en)return null;
+    var nouns=ja?lex.jaN:lex.enN,verbs=ja?lex.jaV:lex.enV,parts=ja?lex.jaP:lex.enP;
+    if(nouns.length<2)return null;
+    // Occasionally echo a noun already present in a quoted line; otherwise use a different part of the corpus.
+    var context=quoted.join(' ').toLowerCase(),echo=nouns.filter(function(n){return ja?context.indexOf(n)>=0:new RegExp('(?:^|[^a-z])'+n+'(?:$|[^a-z])','i').test(context);});
+    function has(p){return parts.indexOf(p)>=0;}
+    function noun(pool){return pick(r,pool);}
+    for(var attempt=0;attempt<48;attempt++){
+      var a=noun(echo.length&&r()<0.22?echo:nouns),b=noun(nouns),v=verbs.length?pick(r,verbs):null;
+      if(a===b||a.indexOf(b)>=0||b.indexOf(a)>=0)continue;
+      var options=[];
+      if(ja){
+        if(has('の'))options.push(a+'の'+b);
+        if(v&&has('が'))options.push(a+'が'+v);
+        if(v&&has('から'))options.push(a+'から'+v);
+        if(v&&has('に'))options.push(a+'に'+v);
+        if(has('と')&&has('の'))options.push(a+'と'+b);
+        if(v&&has('の')&&has('が'))options.push(a+'の'+b+'が'+v);
+        if(v&&has('に')&&has('が'))options.push(a+'に'+b+'が'+v);
+      }else if(has('the')){
+        if(has('of'))options.push('the '+a+' of the '+b);
+        if(has('in'))options.push('the '+a+' in the '+b);
+        if(has('under'))options.push('the '+a+' under the '+b);
+        if(has('above'))options.push('the '+a+' above the '+b);
+        if(v)options.push('the '+a+' '+v);
+        if(v&&has('in'))options.push('the '+a+' '+v+' in the '+b);
+      }
+      if(!options.length)break;
+      var line=pick(r,options),normalized=poeticNormalize(line);
+      if(line.length>(ja?22:48)||lex.seen.has(normalized)||quoted.some(function(q){return poeticNormalize(q)===normalized;})||(previous&&poeticNormalize(previous)===normalized))continue;
+      return line;
+    }
+    return null;
+  }
 
   /* ------------------------------------------------------------ Composer helpers */
   // Golden field: a seeded tendency, never a visible grid.
@@ -383,11 +446,15 @@
 
     // Poem selection (line / stanza / whole short poem). Avoid repeating the previous poem.
     var poems = LIB.poems.filter(function (p) { return !prev || p.id !== prev.poem.id; });
+    if(!poems.length)poems=LIB.poems;
     var P = pick(r, poems), st = pick(r, P.stanzas), lines;
     if (st.length <= 6) lines = st.slice();
     else { var n = 2 + Math.floor(r() * 4), start = Math.floor(r() * (st.length - n + 1)); lines = st.slice(start, start + n); }
+    var quoted=lines.length>1?lines.slice(0,-1):lines.slice(),sourceLast=lines[lines.length-1];
+    var finalLine=poeticLastLine(seed,index,quoted,sourceLast,prev&&prev.poem.generatedLine);
+    if(finalLine)lines=quoted.concat([finalLine]);
     var chars = lines.join('').length;
-    s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')) };
+    s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')), generatedLine:finalLine, quotedLines:finalLine?quoted:lines.slice() };
     s.poem.vertical = s.poem.ja && lines.length <= 6 && Math.max.apply(null, lines.map(function (l) { return l.length; })) <= 16 && r() < 0.55;
 
     // Rule 3 — the length of the poem changes how many forms the world can hold (more words, more void).
@@ -839,6 +906,7 @@
     canvas.setAttribute('aria-label', t.describe(s));
     var poemEl = document.getElementById('w-poem-text');
     poemEl.textContent = s.poem.lines.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated);
+    if(s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙から自動生成）':'(Final line: recomposed from the artist’s vocabulary)');
     var titles = s.elements.map(function (e) {
       var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : (LANG === 'ja' ? e.asset.source_label_ja : e.asset.source_label_en) || e.asset.source_work_id;
     }).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -988,6 +1056,7 @@
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
+    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
