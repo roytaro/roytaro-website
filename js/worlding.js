@@ -30,7 +30,7 @@
       nocanvas: 'This browser cannot draw Worlding. The paintings and poems can be seen in Works and Poetry.',
       intro1: "A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.",
       intro2: "Every image comes from an existing painting or drawing. In English, poems draw on the artist's original English lines and AI-assisted translations of his Japanese poems. The final line is recomposed from this vocabulary and environmental conditions.",
-      swipeHint: 'Swipe right on the image to move to the next state.',
+      swipeHint: 'Swipe left on the image to move to the next state.',
       intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
       note: "Composition depends on the window's proportions; the same seed, state and environmental snapshot reproduce the same arrangement at the same proportions and in the same language.",
       seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
@@ -44,7 +44,7 @@
       nocanvas: 'このブラウザではWorldingを表示できません。作品と詩は「作品」「詩」のページでご覧いただけます。',
       intro1: "自動生成プロジェクト。Roy Taroの絵画・ドローイングの断片と詩の行が、移り変わる光のもとで新しく結びつき、訪れるたびに異なるイメージがあらわれます。",
       intro2: "画像はすべて既存の絵画やドローイングに由来します。詩の行は作家自身の詩から引用され、最後の一行だけが作家の詩の語彙からプログラムによって生成されます。",
-      swipeHint: '画面を右にスワイプすると、次の状態へ移行します。',
+      swipeHint: '画面を左にスワイプすると、次の状態へ移行します。',
       intro3: '静止した画面と、無音。ときどき新しい状態があらわれます。いつでも一時停止できます。',
       note: '構図は画面の縦横比によって変わります。同じシード・状態番号・環境情報は、同じ縦横比で同じ配置を再現します。',
       seed: 'シード', state: '状態', algorithm: 'アルゴリズム', assets: '素材セット', light: '光', fragments: '絵画の断片',
@@ -1296,9 +1296,9 @@
     idleTimer = setTimeout(function () { if (info.hidden && (!law || law.hidden)) document.body.classList.add('w-idle'); }, 3500);
   }
 
-  // Canvas-only, single-finger rightward swipe. Vertical scrolling and pinch zoom
+  // Canvas-only, single-finger leftward swipe. Vertical scrolling and pinch zoom
   // remain native; edge-starting gestures are left to the browser/OS.
-  function bindRightSwipe(surface,canAdvance,onAdvance){
+  function bindLeftSwipe(surface,canAdvance,onAdvance){
     var gesture=null;
     function cancel(){gesture=null;}
     surface.addEventListener('touchstart',function(ev){
@@ -1322,7 +1322,7 @@
       var t=Array.prototype.find.call(ev.changedTouches,function(v){return v.identifier===g.id;});
       if(!t)return;
       var dx=t.clientX-g.x,dy=Math.abs(t.clientY-g.y);
-      if(dx>=g.threshold&&dx>dy*1.5)onAdvance();
+      if(-dx>=g.threshold&&-dx>dy*1.5)onAdvance();
     },{passive:true});
     surface.addEventListener('touchcancel',cancel,{passive:true});
   }
@@ -1374,7 +1374,7 @@
     });
     function nextState(){if(!readyForSwipe)return;present(index+1,REDUCED);statusEl.textContent='';wake();}
     document.getElementById('w-new').addEventListener('click',nextState);
-    bindRightSwipe(canvas,function(){return readyForSwipe&&!stage.hidden&&info.hidden&&law.hidden;},nextState);
+    bindLeftSwipe(canvas,function(){return readyForSwipe&&!stage.hidden&&info.hidden&&law.hidden;},nextState);
     pauseBtn.addEventListener('click', function () { setPaused(!paused); });
     fullBtn.addEventListener('click', toggleFull);
     infoBtn.addEventListener('click', function () { if(info.hidden&&!law.hidden)setLaw(false,false); info.hidden = !info.hidden; infoBtn.setAttribute('aria-expanded', String(!info.hidden)); wake(); });
