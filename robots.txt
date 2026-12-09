@@ -1,4 +1,55 @@
+# Roy Taro - selective AI access policy
 User-agent: *
 Allow: /
+
+# AI training / dataset collection: permit only exhibition and CV routes.
+# Shared artwork images, poetry, Worlding, contact and mixed data are opted out.
+# Google-Extended also controls Gemini grounding outside Google Search.
+# __usage_ai-training is a forward-compatible preference signal.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Claude-Web
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Meta-ExternalAgent
+User-agent: Amazonbot
+User-agent: Bytespider
+User-agent: cohere-ai
+User-agent: __usage_ai-training
+Disallow: /
+Allow: /exhibitions
+Allow: /ja/exhibitions
+Allow: /about
+Allow: /ja/about
+Allow: /cv
+Allow: /cv_japanese
+Allow: /assets/exhibitions/
+Allow: /assets/hirono-air/
+Allow: /data/exhibitions.json
+
+# AI search and retrieval: exclude poetry, Worlding and source assets.
+# Some user-triggered fetchers may ignore robots.txt.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: DuckAssistBot
+User-agent: Meta-WebIndexer
+User-agent: Meta-ExternalFetcher
+Allow: /
+Disallow: /poetry
+Disallow: /ja/poetry
+Disallow: /worlding
+Disallow: /ja/worlding
+Disallow: /assets/worlding/
+Disallow: /data/poems.json
+Disallow: /data/worlding
+Disallow: /data/site.json
+Disallow: /js/worlding.js
+Disallow: /css/worlding.css
 
 Sitemap: https://www.roytaro.com/sitemap.xml

@@ -9,7 +9,7 @@
   ],
   "base_url": "https://www.roytaro.com",
   "preview_url": "https://roytaro.github.io/roytaro-website",
-  "noindex": true,
+  "noindex": false,
   "home_main_visual": {
     "work_id": "w14",
     "image_index": 0
