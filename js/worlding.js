@@ -419,7 +419,7 @@
       var meter=ja&&reading.indexOf('?')>=0?0.3:Math.exp(-Math.pow((beats-target)/(ja?1.65:1.7),2)/2);
       // The caesura can embody a real 5/7 interval rather than simply adding punctuation.
       if(ja&&line.indexOf('　')>=0){var m=line.split('　').map(function(x){return moraCount(jaReading(x));});if(m.length===2&&((m[0]===5&&m[1]===7)||(m[0]===7&&m[1]===5)))meter=1.4;}
-      var length=0.06+Math.exp(-Math.pow((len-(ja?9-c.pressure*3.3:4.5-c.pressure*1.6)+moon.night*(1-moon.illumination)*(ja?1.6:.65))/(ja?3.0:1.7),2)/2);
+      var length=0.06+Math.exp(-Math.pow((len-(ja?9-c.pressure*3.3:4.5-c.pressure*1.6)-moon.night*(1-moon.illumination)*(ja?1.6:.65))/(ja?3.0:1.7),2)/2);
       var sound=endings.reduce(function(n,l){return Math.max(n,rhyme(line,l,ja));},0);
       if(a&&b){var k=a+'|'+b;if(soundCache[k]===undefined)soundCache[k]=rhyme(a,b,ja)+styleAlliteration(a,b,ja);sound+=soundCache[k]*0.65;}
       var visual=a&&b?(domain(a,ja)!==domain(b,ja)?1.5:0.75):0.95;
@@ -1127,7 +1127,7 @@
     s.displayElements=scenePieces(s,field);rects=s.displayElements.slice();
     // One drawing at most receives the optical echo. Feather is render-only
     // so carried fragments cannot accumulate lunar softness over time.
-    var lunarStrength=s.moon.strength*(s.scene.primary==='none'?1:.55);
+    var lunarStrength=s.moon.strength*(s.scene.primary==='none'?1:.55);if(lunarStrength<.025)lunarStrength=0;
     var moonDrawing=s.displayElements.find(function(e){return e.asset.asset_type==='drawing';});
     s.displayElements=s.displayElements.map(function(e){return Object.assign({},e,{lunarFeather:e.asset.asset_type==='painting-fragment'?.027*lunarStrength:0,lunarBleed:e===moonDrawing?lunarStrength:0});});
     sceneRemember(s,prev);delete s.scene.recall;
