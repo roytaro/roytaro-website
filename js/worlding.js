@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.1.6. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.2.0. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.1.6';
+  var ALGORITHM_VERSION = '0.2.0';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -196,6 +196,60 @@
   }
   function coverAt(rects, x, y) { return rects.some(function (r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }); }
 
+  /* ------------------------------------------------------------ Artificial ecology */
+  function ecology(elements, field, W, seed, index) {
+  // Discrete ecological succession: settle a field before rendering, not continuous animation.
+  var er = rngFor(seed, index, 'ecology:' + W.toFixed(2));
+  var n = elements.length, steps = 22, short = Math.min(W, 1);
+  elements.forEach(function(e) {
+    e.age = e.carried ? (e.age || 1) + 1 : 1;
+    e.vitality = e.carried ? clamp((e.vitality || 0.7) - 0.07 + range(er,-0.04,0.06),0.1,1) : range(er,0.65,1);
+    e._homeX = e.x + e.w/2; e._homeY = e.y + e.h/2;
+  });
+  for (var k=0; k<steps; k++) {
+    var forces = elements.map(function(){return [0,0];});
+    for (var i=0; i<n; i++) {
+      var a=elements[i], ax=a.x+a.w/2, ay=a.y+a.h/2;
+      for (var j=i+1; j<n; j++) {
+        var b=elements[j], dx=b.x+b.w/2-ax, dy=b.y+b.h/2-ay;
+        var d=Math.hypot(dx,dy);
+        if(d<0.00001){dx=short*0.001;dy=0;d=dx;}
+        var colorDistance=180;
+        a.asset._hues.slice(0,3).forEach(function(h){
+          b.asset._hues.slice(0,3).forEach(function(v){colorDistance=Math.min(colorDistance,hueDist(h,v));});
+        });
+        var related=1-colorDistance/180, mixed=a.asset.asset_type!==b.asset.asset_type;
+        var reach=short*(mixed?0.7:0.55);
+        var target=Math.min(short*0.55,Math.max(short*0.13,0.32*Math.hypot(a.w+b.w,a.h+b.h)));
+        var overlap=overlapArea(a,b)/Math.max(0.000001,Math.min(a.w*a.h,b.w*b.h));
+        var f= d<reach ? (d-target)*(mixed?0.27:0.16)*(0.45+related*0.55) : 0;
+        if(overlap>0.36) f-=short*(overlap-0.36)*0.4;
+        if(d<target*0.6) f-=0.12*(target-d);
+        f=clamp(f,-short*0.045,short*0.035);
+        forces[i][0]+=dx/d*f; forces[i][1]+=dy/d*f;
+        forces[j][0]-=dx/d*f; forces[j][1]-=dy/d*f;
+      }
+      var home=field.mode==='ordered'?0.20:field.mode==='drift'?0.10:0.035;
+      forces[i][0]+=(a._homeX-ax)*home; forces[i][1]+=(a._homeY-ay)*home;
+    }
+    elements.forEach(function(e,i){
+      var mobility=e.asset.asset_type==='drawing'?1:0.65;
+      e.x=clamp(e.x+clamp(forces[i][0]*mobility,-short*0.025,short*0.025),-0.06*e.w,W-e.w*0.94);
+      e.y=clamp(e.y+clamp(forces[i][1]*mobility,-short*0.025,short*0.025),-0.06*e.h,1-e.h*0.94);
+    });
+  }
+  elements.forEach(function(e){
+    var neighbors=elements.filter(function(b){return b!==e&&Math.hypot(b.x+b.w/2-e.x-e.w/2,b.y+b.h/2-e.y-e.h/2)<short*0.45;});
+    var symbiosis=neighbors.some(function(b){return b.asset.asset_type!==e.asset.asset_type;});
+    var crowd=neighbors.reduce(function(v,b){return v+overlapArea(e,b)/Math.max(0.000001,e.w*e.h);},0);
+    e.vitality=clamp(e.vitality+(symbiosis?0.09:0.015)-Math.max(0,crowd-0.4)*0.11,0.1,1);
+    // Vitality is persistent; opacity is derived from the original material range, not repeatedly multiplied.
+    if(typeof e.baseOpacity!=='number')e.baseOpacity=e.opacity;
+    e.opacity=clamp(e.baseOpacity*(0.72+0.28*e.vitality),0,1);
+    delete e._homeX;delete e._homeY;
+  });
+}
+
   /* ------------------------------------------------------------ State + Rule engines */
   function generate(seed, index, prev, W) {
     var r = rngFor(seed, index, 'state:' + W.toFixed(2));
@@ -247,7 +301,12 @@
     // Continuity — part of the previous world is kept, displaced and rescaled.
     if (prev && prev.elements.length && s.mode !== 'silence') {
       var keep = Math.min(prev.elements.length, r() < 0.7 ? 1 : 2);
-      var pool = prev.elements.slice();
+      var sr = rngFor(seed, index, 'ecology-survival:' + W.toFixed(2));
+      var pool = prev.elements.filter(function(e) {
+        var life = typeof e.vitality === 'number' ? e.vitality : 0.7;
+        return sr() < clamp(0.35 + life * 0.65 - Math.max(0, (e.age || 1) - 3) * 0.10, 0.12, 0.97);
+      });
+      keep = Math.min(keep, pool.length);
       for (var k = 0; k < keep; k++) {
         var e0 = pool.splice(Math.floor(r() * pool.length), 1)[0];
         var sc = range(r, 0.8, 1.2), e1 = Object.assign({}, e0);
@@ -290,6 +349,7 @@
         feather: r() < 0.5 ? 0 : range(r, 0.03, 0.08), z: r() };
       elements.push(el); rects.push(el);
     }
+    ecology(elements, field, W, seed, index);
     elements.sort(function (p, q) { return (p.carried ? -1 : 0) - (q.carried ? -1 : 0) || p.z - q.z; });
     // Independent seeded colour choices preserve the existing composition RNG.
     elements.forEach(function (e) {
