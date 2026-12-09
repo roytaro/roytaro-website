@@ -30,6 +30,7 @@
       nocanvas: 'This browser cannot draw Worlding. The paintings and poems can be seen in Works and Poetry.',
       intro1: "A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.",
       intro2: "Every image comes from an existing painting or drawing. In English, poems draw on the artist's original English lines and AI-assisted translations of his Japanese poems. The final line is recomposed from this vocabulary and environmental conditions.",
+      swipeHint: 'Swipe right on the image to move to the next state.',
       intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
       note: "Composition depends on the window's proportions; the same seed, state and environmental snapshot reproduce the same arrangement at the same proportions and in the same language.",
       seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
@@ -43,6 +44,7 @@
       nocanvas: 'このブラウザではWorldingを表示できません。作品と詩は「作品」「詩」のページでご覧いただけます。',
       intro1: "自動生成プロジェクト。Roy Taroの絵画・ドローイングの断片と詩の行が、移り変わる光のもとで新しく結びつき、訪れるたびに異なるイメージがあらわれます。",
       intro2: "画像はすべて既存の絵画やドローイングに由来します。詩の行は作家自身の詩から引用され、最後の一行だけが作家の詩の語彙からプログラムによって生成されます。",
+      swipeHint: '画面を右にスワイプすると、次の状態へ移行します。',
       intro3: '静止した画面と、無音。ときどき新しい状態があらわれます。いつでも一時停止できます。',
       note: '構図は画面の縦横比によって変わります。同じシード・状態番号・環境情報は、同じ縦横比で同じ配置を再現します。',
       seed: 'シード', state: '状態', algorithm: 'アルゴリズム', assets: '素材セット', light: '光', fragments: '絵画の断片',
@@ -1294,6 +1296,37 @@
     idleTimer = setTimeout(function () { if (info.hidden && (!law || law.hidden)) document.body.classList.add('w-idle'); }, 3500);
   }
 
+  // Canvas-only, single-finger rightward swipe. Vertical scrolling and pinch zoom
+  // remain native; edge-starting gestures are left to the browser/OS.
+  function bindRightSwipe(surface,canAdvance,onAdvance){
+    var gesture=null;
+    function cancel(){gesture=null;}
+    surface.addEventListener('touchstart',function(ev){
+      cancel();
+      if(ev.touches.length!==1||!canAdvance())return;
+      var t=ev.touches[0],width=surface.getBoundingClientRect().width;
+      if(t.clientX<24||t.clientX>width-24)return;
+      gesture={id:t.identifier,x:t.clientX,y:t.clientY,time:performance.now(),threshold:clamp(width*0.12,48,90),index:index};
+    },{passive:true});
+    surface.addEventListener('touchmove',function(ev){
+      if(!gesture)return;
+      if(ev.touches.length!==1){cancel();return;}
+      var t=ev.touches[0];
+      if(t.identifier!==gesture.id){cancel();return;}
+      var dx=t.clientX-gesture.x,dy=Math.abs(t.clientY-gesture.y);
+      if(dy>24&&dy>Math.abs(dx)*1.2)cancel();
+    },{passive:true});
+    surface.addEventListener('touchend',function(ev){
+      var g=gesture;cancel();
+      if(!g||ev.touches.length||!canAdvance()||g.index!==index||performance.now()-g.time>1000)return;
+      var t=Array.prototype.find.call(ev.changedTouches,function(v){return v.identifier===g.id;});
+      if(!t)return;
+      var dx=t.clientX-g.x,dy=Math.abs(t.clientY-g.y);
+      if(dx>=g.threshold&&dx>dy*1.5)onAdvance();
+    },{passive:true});
+    surface.addEventListener('touchcancel',cancel,{passive:true});
+  }
+
   function start() {
     var enter = document.getElementById('w-enter');
     stage = document.getElementById('w-stage'); canvas = document.getElementById('w-canvas'); statusEl = document.getElementById('w-status');
@@ -1314,7 +1347,7 @@
     bufA = document.createElement('canvas'); bufB = document.createElement('canvas');
     var m = /seed=([a-z0-9]{1,16})/i.exec(location.hash), n = /state=(\d{1,6})/.exec(location.hash);
     seed = m ? m[1].toLowerCase() : newSeed();
-    var startIndex = n ? parseInt(n[1], 10) : 0;
+    var startIndex = n ? parseInt(n[1], 10) : 0, readyForSwipe=false;
 
     enter.addEventListener('click', function () {
       if (!ctx) { statusEl.textContent = t.nocanvas; stage.hidden = false; return; }
@@ -1334,11 +1367,14 @@
         if (!LIB.poems.length) throw new Error('no poems');
         paused = false;
         present(startIndex, false);
+        readyForSwipe=true;
         if (REDUCED) setPaused(true); // with reduced motion the world waits for the visitor
         pauseBtn.focus({ preventScroll: true }); wake();
       }).catch(function () { statusEl.textContent = t.failed; });
     });
-    document.getElementById('w-new').addEventListener('click', function () { present(index + 1, REDUCED); statusEl.textContent = ''; });
+    function nextState(){if(!readyForSwipe)return;present(index+1,REDUCED);statusEl.textContent='';wake();}
+    document.getElementById('w-new').addEventListener('click',nextState);
+    bindRightSwipe(canvas,function(){return readyForSwipe&&!stage.hidden&&info.hidden&&law.hidden;},nextState);
     pauseBtn.addEventListener('click', function () { setPaused(!paused); });
     fullBtn.addEventListener('click', toggleFull);
     infoBtn.addEventListener('click', function () { if(info.hidden&&!law.hidden)setLaw(false,false); info.hidden = !info.hidden; infoBtn.setAttribute('aria-expanded', String(!info.hidden)); wake(); });
@@ -1354,7 +1390,7 @@
       if (stage.hidden || ev.target.tagName === 'INPUT') return;
       if (!law.hidden && ev.key === 'Escape') { ev.preventDefault(); setLaw(false,true); return; }
       if (!law.hidden && law.contains(ev.target)) return;
-      if (ev.key === 'n' || ev.key === 'N') { present(index + 1, REDUCED); }
+      if (ev.key === 'n' || ev.key === 'N') { nextState(); }
       else if (ev.key === ' ' && ev.target === document.body) { ev.preventDefault(); setPaused(!paused); }
       else if (ev.key === 'f' || ev.key === 'F') { toggleFull(); }
       else if (ev.key === 'i' || ev.key === 'I') { infoBtn.click(); }
