@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.3.0. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.4.0. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.3.0';
+  var ALGORITHM_VERSION = '0.4.0';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -199,45 +199,67 @@
 
   /* ------------------------------------------------------------ Environmental coupling: Chimeric Landscape */
   // A visit samples three places once. Shared state links freeze the inputs for reproducibility.
-  var ENV = {wind:null, pressure:null, rain:null};
+  var ENV = {wind:null, pressure:null, rain:null, hirono:null};
+  var HIRONO_SOURCE={key:'hirono',lat:37.21742,lon:141.00776,vars:'temperature_2m,cloud_cover,precipitation,wind_speed_10m,is_day,weather_code'};
+  var hironoLive=true, hironoLastAttempt=0, hironoPending=null, hironoRequest=false;
   var ENV_SOURCES = [
     {key:'wind', lat:34.19, lon:139.1335, elevation:138, vars:'wind_speed_10m,wind_direction_10m'},
     {key:'pressure',lat:36.694228,lon:137.784525,elevation:2060,vars:'surface_pressure'},
-    {key:'rain',lat:24.320129,lon:124.08766,vars:'precipitation'}
+    {key:'rain',lat:24.320129,lon:124.08766,vars:'precipitation'}, HIRONO_SOURCE
   ];
   function validEnv(e) {
-    var result={wind:null,pressure:null,rain:null};
+    var result={wind:null,pressure:null,rain:null,hirono:null};
     function finite(v,min,max){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;}
     function time(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v);}
     if(!e||typeof e!=='object')return result;
     if(e.wind&&finite(e.wind.speed,0,150)&&finite(e.wind.direction,0,360)&&time(e.wind.time))result.wind={speed:e.wind.speed,direction:e.wind.direction,time:e.wind.time};
     if(e.pressure&&finite(e.pressure.value,600,1000)&&time(e.pressure.time))result.pressure={value:e.pressure.value,time:e.pressure.time};
     if(e.rain&&finite(e.rain.value,0,200)&&time(e.rain.time))result.rain={value:e.rain.value,time:e.rain.time};
+    var h=e.hirono;
+    if(h&&finite(h.temperature,-60,60)&&finite(h.cloud,0,100)&&finite(h.precipitation,0,200)&&finite(h.wind,0,150)&&(h.is_day===0||h.is_day===1)&&finite(h.weather_code,0,100)&&time(h.time))result.hirono={temperature:h.temperature,cloud:h.cloud,precipitation:h.precipitation,wind:h.wind,is_day:h.is_day,weather_code:h.weather_code,time:h.time};
     return result;
   }
   function envFromHash(hash) {
     var m=/(?:^#|&)env=([^&]{1,1800})/.exec(hash);
     if(!m)return null;
-    try{return validEnv(JSON.parse(decodeURIComponent(m[1])));}catch(e){return null;}
+    try{var raw=JSON.parse(decodeURIComponent(m[1]));if(!raw||typeof raw!=='object')return null;return {env:validEnv(raw),hasHirono:Object.prototype.hasOwnProperty.call(raw,'hirono')};}catch(e){return null;}
   }
   function envHash(){return '&env='+encodeURIComponent(JSON.stringify(ENV));}
-  function fetchEnvironment() {
+  function fetchWeatherSource(p){
+    var url='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current='+p.vars+'&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=1&cell_selection=land'+(p.elevation?'&elevation='+p.elevation:'');
+    var controller=typeof AbortController==='function'?new AbortController():null, timer;
+    return Promise.race([
+      fetch(url,controller?{signal:controller.signal,cache:'no-store'}:{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('weather');return r.json();}),
+      new Promise(function(_,reject){timer=setTimeout(function(){if(controller)controller.abort();reject(new Error('weather timeout'));},4500);})
+    ]).then(function(d){
+      var c=d.current||{},v;
+      if(p.key==='wind')v={speed:c.wind_speed_10m,direction:c.wind_direction_10m,time:c.time};
+      else if(p.key==='hirono')v={temperature:c.temperature_2m,cloud:c.cloud_cover,precipitation:c.precipitation,wind:c.wind_speed_10m,is_day:c.is_day,weather_code:c.weather_code,time:c.time};
+      else v={value:p.key==='pressure'?c.surface_pressure:c.precipitation,time:c.time};
+      return [p.key,v];
+    }).catch(function(){return [p.key,null];}).then(function(v){clearTimeout(timer);return v;});
+  }
+  function fetchEnvironment(){
     var saved=envFromHash(location.hash);
-    if(saved){ENV=saved;return Promise.resolve();}
-    return Promise.all(ENV_SOURCES.map(function(p){
-      var url='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current='+p.vars+'&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=1&cell_selection=land'+(p.elevation?'&elevation='+p.elevation:'');
-      var controller=typeof AbortController==='function'?new AbortController():null;
-      var timer;
-      return Promise.race([
-        fetch(url,controller?{signal:controller.signal}:{}).then(function(r){if(!r.ok)throw new Error('weather');return r.json();}),
-        new Promise(function(_,reject){timer=setTimeout(function(){if(controller)controller.abort();reject(new Error('weather timeout'));},4500);})
-      ]).then(function(d){
-        var c=d.current||{}, v;
-        if(p.key==='wind')v={speed:c.wind_speed_10m,direction:c.wind_direction_10m,time:c.time};
-        else v={value:p.key==='pressure'?c.surface_pressure:c.precipitation,time:c.time};
-        return [p.key,v];
-      }).catch(function(){return [p.key,null];}).then(function(v){clearTimeout(timer);return v;});
-    })).then(function(rows){var raw={};rows.forEach(function(row){raw[row[0]]=row[1];});ENV=validEnv(raw);});
+    hironoLastAttempt=Date.now();
+    if(saved){
+      ENV=saved.env;
+      hironoLive=!saved.hasHirono;
+      if(!hironoLive)return Promise.resolve();
+      return fetchWeatherSource(HIRONO_SOURCE).then(function(row){ENV.hirono=validEnv({hirono:row[1]}).hirono;});
+    }
+    hironoLive=true;
+    return Promise.all(ENV_SOURCES.map(fetchWeatherSource)).then(function(rows){var raw={};rows.forEach(function(row){raw[row[0]]=row[1];});ENV=validEnv(raw);});
+  }
+  // Refresh the background only, at the next state boundary; the three ecological inputs stay fixed.
+  function refreshHirono(){
+    if(!hironoLive||hironoRequest||Date.now()-hironoLastAttempt<15*60*1000)return;
+    hironoLastAttempt=Date.now();hironoRequest=true;
+    fetchWeatherSource(HIRONO_SOURCE).then(function(row){
+      var h=validEnv({hirono:row[1]}).hirono;
+      if(h)hironoPending=h;
+      hironoRequest=false;
+    },function(){hironoRequest=false;});
   }
   function environmentForces(e){
     var wind=e.wind, speed=wind?clamp(wind.speed/18,0,1):0;
@@ -444,7 +466,7 @@
         }
         var lineColor = e.asset.palette[1 + Math.floor(r() * 2)] || e.asset.palette[0];
         if (e.asset.asset_type === 'drawing' && e.ink !== 'original') lineColor = e.ink;
-        s.lines.push({ pts: pts, color: lineColor, width: range(r, 0.0022, 0.0065), alpha: range(r, 0.6, 0.92) });
+        s.lines.push({ pts: pts, color: lineColor, drawingInk: e.asset.asset_type === 'drawing' && e.ink !== 'original' ? e.ink : null, width: range(r, 0.0022, 0.0065), alpha: range(r, 0.6, 0.92) });
       }
     });
 
@@ -484,6 +506,63 @@
     s.transition = !prev ? 'dissolve' : (r() < 0.28 ? 'cut' : (r() < 0.72 ? 'dissolve' : 'through-ground'));
     if (REDUCED) s.transition = 'cut';
     return s;
+  }
+
+
+  /* ------------------------------------------------------------ Hirono: atmospheric / maritime color field */
+  function hironoPalette(h){
+    var cloud=h?clamp(h.cloud/100,0,1):0.45, rain=h?clamp(Math.log(1+h.precipitation)/Math.log(5),0,1):0;
+    var wind=h?clamp(h.wind/18,0,1):0.2, warmth=h?clamp((h.temperature+5)/40,0,1):0.45;
+    var hour=h?Number(h.time.slice(11,13))+Number(h.time.slice(14,16))/60:12;
+    // is_day is supplied by the weather model; hour only colors the edges of the day.
+    var day=h?h.is_day===1:true, twilight=day?clamp((2.4-Math.min(Math.abs(hour-6),Math.abs(hour-18)))/2.4,0,1)*0.55:0;
+    var sky=day?['#6199c5','#a4c2d9','#e2d9cc']:['#101a2e','#1e3047','#46576d'];
+    var over=day?['#7c8792','#a0a8ad','#b9bfc0']:['#202630','#313b47','#4c535b'];
+    var sea=day?['#779aa7','#3f788a','#214a60']:['#263d50','#172b3a','#0b1928'];
+    var rough=day?['#8b9a9d','#52696e','#293f4b']:['#35414c','#25323e','#14212d'];
+    sky=sky.map(function(c,i){
+      c=mix(c,over[i],clamp(cloud*0.88+rain*0.20,0,1));
+      c=mix(c,warmth>0.5?'#d2b699':'#819bad',Math.abs(warmth-0.5)*0.16);
+      if(i===2)c=mix(c,'#c69c8d',twilight*(1-cloud*0.7));
+      return c;
+    });
+    sea=sea.map(function(c,i){
+      c=mix(c,rough[i],clamp(cloud*0.58+wind*0.27+rain*0.20,0,1));
+      return mix(c,sky[2],i===0?0.20:i===1?0.07:0.025);
+    });
+    return {horizon:0.56,sky:sky,sea:sea,mist:0.025+cloud*0.10+rain*0.10,grain:0.20+cloud*0.07+rain*0.10,wind:wind};
+  }
+  function hironoAt(bg,y){
+    var arr=y<bg.horizon?bg.sky:bg.sea, t=y<bg.horizon?clamp(y/bg.horizon,0,1):clamp((y-bg.horizon)/(1-bg.horizon),0,1);
+    return t<0.5?mix(arr[0],arr[1],t*2):mix(arr[1],arr[2],(t-0.5)*2);
+  }
+  function localPale(bg,y){return lum(hironoAt(bg,y))>0.30;}
+  var grainTile=document.createElement('canvas'), grainKey='';
+  function drawHirono(ctx,s,canvas,bg){
+    var w=canvas.width,h=canvas.height,hy=Math.round(h*bg.horizon);
+    var g=ctx.createLinearGradient(0,0,0,hy);
+    bg.sky.forEach(function(c,i){g.addColorStop(i/2,c);});ctx.fillStyle=g;ctx.fillRect(0,0,w,hy);
+    g=ctx.createLinearGradient(0,hy,0,h);
+    bg.sea.forEach(function(c,i){g.addColorStop(i/2,c);});ctx.fillStyle=g;ctx.fillRect(0,hy,w,h-hy);
+    // A soft horizon, not a literal painted outline.
+    var band=Math.max(1,h*0.075);
+    g=ctx.createLinearGradient(0,hy-band,0,hy+band);
+    g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(0.5,rgba(bg.sky[2],bg.mist));g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,hy-band,w,band*2);
+    // Pixel-scale pigment grain: deterministic tile, refreshed per state, not animated.
+    var key=s.seed+'|'+s.index;
+    if(key!==grainKey){
+      grainTile.width=256;grainTile.height=256;
+      var gc=grainTile.getContext('2d'),im=gc.createImageData(256,256),p=im.data,r=rngFor(s.seed,s.index,'hirono-grain');
+      for(var i=0;i<p.length;i+=4){var v=r()<0.5?0:255;p[i]=v;p[i+1]=v;p[i+2]=v;p[i+3]=Math.round(18+r()*112);}
+      gc.putImageData(im,0,0);grainKey=key;
+    }
+    ctx.save();ctx.globalAlpha=bg.grain;ctx.globalCompositeOperation='soft-light';ctx.fillStyle=ctx.createPattern(grainTile,'repeat');ctx.fillRect(0,0,w,h);ctx.restore();
+    // Subtle horizontal pigment marks in the sea, not an illustration of waves.
+    var rr=rngFor(s.seed,s.index,'hirono-sea-grain'),n=Math.min(1900,Math.round(w*h/1300));
+    ctx.save();ctx.globalAlpha=0.12+bg.wind*0.08;
+    for(var j=0;j<n;j++){var y=hy+rr()*(h-hy),x=rr()*w;ctx.fillStyle=rgba(hironoAt(bg,y/h),0.7);if(rr()<0.5)ctx.fillStyle='rgba(225,235,237,0.30)';else ctx.fillStyle='rgba(5,20,35,0.28)';ctx.fillRect(x,y,1+rr()*(3+bg.wind*7),0.65+rr()*0.8);}
+    ctx.restore();
   }
 
   /* ------------------------------------------------------------ Renderer */
@@ -559,9 +638,11 @@
     g.addColorStop(0, rgba(s.sun.color, 0.95)); g.addColorStop(0.55, rgba(s.sun.color, 0.78)); g.addColorStop(0.62, rgba(s.sun.color, 0.22)); g.addColorStop(1, rgba(s.sun.color, 0));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr * 1.6, 0, Math.PI * 2); ctx.fill();
   }
-  function drawLines(ctx, s, U) {
+  function drawLines(ctx, s, U, bg) {
     s.lines.forEach(function (ln) {
-      ctx.strokeStyle = rgba(ln.color, ln.alpha); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      var color=ln.color;
+      if(bg&&ln.drawingInk){var y=ln.pts[0][1];color=ln.drawingInk==='#101010'?'#101010':(localPale(bg,y)?'#20211F':mix('#FFFFFF',s.light.color,0.12));}
+      ctx.strokeStyle = rgba(color, ln.alpha); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (var i = 1; i < ln.pts.length; i++) { // tapering stroke
         var k = i / ln.pts.length;
         ctx.lineWidth = Math.max(0.6, ln.width * U * (1 - k * 0.8));
@@ -569,12 +650,13 @@
       }
     });
   }
-  function drawPoem(ctx, s, U) {
+  function drawPoem(ctx, s, U, bg) {
     var p = s.poem, box = s.poemBox, fs = Math.round(clamp(s.poemSize * U, 14, 28));
-    var ink = s.groundLight ? 'rgba(32,33,31,0.9)' : 'rgba(232,238,232,0.92)';
+    var pale=bg?localPale(bg,box.y+box.h/2):s.groundLight;
+    var ink = pale ? 'rgba(32,33,31,0.9)' : 'rgba(232,238,232,0.92)';
     ctx.font = '300 ' + fs + 'px "Inter","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
     ctx.fillStyle = ink; ctx.textBaseline = 'top';
-    ctx.shadowColor = s.groundLight ? 'rgba(236,232,220,0.85)' : 'rgba(16,23,19,0.85)'; ctx.shadowBlur = fs * 0.6;
+    ctx.shadowColor = pale ? 'rgba(236,232,220,0.85)' : 'rgba(16,23,19,0.85)'; ctx.shadowBlur = fs * 0.6;
     var lh = fs * s.poemLineH;
     if (p.vertical) { // columns from right to left
       var x0 = box.x * U + box.w * U - lh;
@@ -593,23 +675,28 @@
     }
     ctx.shadowBlur = 0;
   }
-  function render(s, canvas) {
-    var ctx = canvas.getContext('2d'), U = canvas.height; // 1 unit = field height
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    ctx.fillStyle = s.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (s.sun && s.sun.behind) drawSun(ctx, s, U);
-    s.elements.forEach(function (el) {
-      ctx.globalAlpha = el.opacity;
-      ctx.globalCompositeOperation = el.asset.asset_type === 'drawing' ? 'source-over' : (s.groundLight ? 'multiply' : 'source-over');
-      drawFragment(ctx, el, U);
+  function render(s, canvas, backgroundBuffer) {
+    var ctx=canvas.getContext('2d'),U=canvas.height,bg=hironoPalette(ENV.hirono);
+    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+    if(backgroundBuffer){
+      var bc=backgroundBuffer.getContext('2d');bc.globalAlpha=1;bc.globalCompositeOperation='source-over';
+      drawHirono(bc,s,backgroundBuffer,bg);ctx.drawImage(backgroundBuffer,0,0);
+    }else drawHirono(ctx,s,canvas,bg);
+    if(s.sun&&s.sun.behind)drawSun(ctx,s,U);
+    s.elements.forEach(function(el){
+      var pale=localPale(bg,el.y+el.h/2),item=el;
+      if(el.asset.asset_type==='drawing'&&el.ink!=='original'&&el.ink!=='#101010'){
+        item=Object.assign({},el,{ink:pale?'#20211F':mix('#FFFFFF',s.light.color,0.12)});
+      }
+      ctx.globalAlpha=el.opacity;
+      ctx.globalCompositeOperation=el.asset.asset_type==='drawing'?'source-over':(pale?'multiply':'source-over');
+      drawFragment(ctx,item,U);
     });
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    drawLines(ctx, s, U);
-    if (s.sun && !s.sun.behind) { ctx.globalCompositeOperation = s.groundLight ? 'multiply' : 'screen'; drawSun(ctx, s, U); ctx.globalCompositeOperation = 'source-over'; }
-    // The light source changes every colour relation at once.
-    ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = s.tint; ctx.fillStyle = s.light.color; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    drawPoem(ctx, s, U);
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+    drawLines(ctx,s,U,bg);
+    if(s.sun&&!s.sun.behind){ctx.globalCompositeOperation=localPale(bg,s.sun.y)?'multiply':'screen';drawSun(ctx,s,U);ctx.globalCompositeOperation='source-over';}
+    // Light remains in material selection, ink and the Jade Sun; it no longer recolors Hirono.
+    drawPoem(ctx,s,U,bg);
   }
 
   /* ------------------------------------------------------------ Transition + loop */
@@ -644,18 +731,22 @@
     rows.push([ja?'風｜神津島':'Wind | Kozushima',ENV.wind?ENV.wind.speed+' m/s · '+ENV.wind.direction+'° / '+ENV.wind.time+' JST':missing]);
     rows.push([ja?'現地気圧｜八方池':'Surface pressure | Happo Pond',stamped(ENV.pressure,'hPa')]);
     rows.push([ja?'降水量｜竹富島':'Precipitation | Taketomi',stamped(ENV.rain,'mm / 15 min')]);
+    var h=ENV.hirono;
+    rows.push([ja?'背景｜福島県広野町':'Background | Hirono, Fukushima',h?(h.temperature+' °C · '+(ja?'雲量 ':'Cloud ')+h.cloud+'% · '+(ja?'降水 ':'Precip. ')+h.precipitation+' mm · '+h.wind+' m/s / '+h.time+' JST'):(ja?'未取得・仮の色面':'Unavailable — fallback palette')]);
     var dl = document.getElementById('w-info-list'); dl.textContent = '';
     rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
     var dt=document.createElement('dt'),dd=document.createElement('dd'),source=document.createElement('a');
-    dt.textContent=ja?'環境データ':'Environmental data';source.href='https://open-meteo.com/';source.textContent='Open-Meteo';source.target='_blank';source.rel='noopener noreferrer';dd.appendChild(source);dd.appendChild(document.createTextNode(ja?'（モデル推定値・入場時に固定、CC BY 4.0）':' (model estimates, fixed on entry, CC BY 4.0)'));dl.appendChild(dt);dl.appendChild(dd);
+    dt.textContent=ja?'環境データ':'Environmental data';source.href='https://open-meteo.com/';source.textContent='Open-Meteo';source.target='_blank';source.rel='noopener noreferrer';dd.appendChild(source);dd.appendChild(document.createTextNode(ja?'（モデル推定値・広野町は通常入場時と約15分ごとに更新、共有URLは固定、CC BY 4.0）':' (model estimates; Hirono refreshes about every 15 minutes on live visits; shared links fixed; CC BY 4.0)'));dl.appendChild(dt);dl.appendChild(dd);
   }
   function present(i, forceCut) {
     cancelAnimationFrame(anim); clearTimeout(holdTimer);
+    if(hironoPending&&i!==index){ENV.hirono=hironoPending;hironoPending=null;}
+    refreshHirono();
     var s = stateAt(i), from = document.createElement('canvas');
     from.width = canvas.width; from.height = canvas.height; from.getContext('2d').drawImage(canvas, 0, 0);
-    render(s, bufB);
+    render(s, bufB, bufA);
     index = i; updateURL(); describe(s);
-    document.body.classList.toggle('w-pale', s.groundLight);
+    document.body.classList.toggle('w-pale', localPale(hironoPalette(ENV.hirono),0.94));
     var type = forceCut ? 'cut' : s.transition, dur = type === 'dissolve' ? 2400 : 3200, t0 = performance.now(), last = 0;
     function frame(now) {
       if (now - last < 32) { anim = requestAnimationFrame(frame); return; } // ~30 fps during transitions only
@@ -663,8 +754,8 @@
       ctx.globalAlpha = 1;
       if (type === 'dissolve') { ctx.drawImage(from, 0, 0); ctx.globalAlpha = e; ctx.drawImage(bufB, 0, 0); }
       else { // through the ground: the world withdraws before the next appears
-        if (k < 0.5) { ctx.fillStyle = s.ground; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = Math.max(0, 1 - k * 2); ctx.drawImage(from, 0, 0); }
-        else { ctx.fillStyle = s.ground; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = (k - 0.5) * 2; ctx.drawImage(bufB, 0, 0); }
+        if (k < 0.5) { ctx.drawImage(bufA,0,0); ctx.globalAlpha = Math.max(0, 1 - k * 2); ctx.drawImage(from, 0, 0); }
+        else { ctx.drawImage(bufA,0,0); ctx.globalAlpha = (k - 0.5) * 2; ctx.drawImage(bufB, 0, 0); }
       }
       ctx.globalAlpha = 1;
       if (k < 1) anim = requestAnimationFrame(frame); else { ctx.drawImage(bufB, 0, 0); schedule(s.hold); }
@@ -775,6 +866,6 @@
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
-    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces,
+    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
