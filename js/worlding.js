@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.6.0. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.6.1. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.6.0';
+  var ALGORITHM_VERSION = '0.6.1';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -555,7 +555,26 @@
 
   /* ------------------------------------------------------------ Environmental coupling: Chimeric Landscape */
   // A visit samples three places once. Shared state links freeze the inputs for reproducibility.
-  var ENV = {wind:null, pressure:null, rain:null, hirono:null};
+  var ENV = {wind:null, pressure:null, rain:null, hirono:null, myogi:null};
+  // Mount Myogi / Soma-dake, geometric solar altitude, independent of network.
+  var MYOGI_SOURCE={lat:36.29861,lon:138.74889},myogiLive=true;
+  function myogiTime(ms){return new Date(Math.floor(ms/900000)*900000+9*3600000).toISOString().slice(0,16);}
+  function myogiSun(time){
+    var ms=Date.parse(time+'+09:00');if(!Number.isFinite(ms))return null;
+    var date=new Date(ms+9*3600000),year=date.getUTCFullYear(),day=(Date.UTC(year,date.getUTCMonth(),date.getUTCDate())-Date.UTC(year,0,1))/86400000+1;
+    var days=(Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000,hour=date.getUTCHours()+date.getUTCMinutes()/60,rad=Math.PI/180;
+    var g=2*Math.PI/days*(day-1+(hour-12)/24);
+    var eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+    var dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+    var minutes=hour*60+eq+4*MYOGI_SOURCE.lon-540,ha=(minutes/4-180)*rad,lat=MYOGI_SOURCE.lat*rad;
+    var alt=Math.asin(clamp(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(ha),-1,1))/rad;
+    return {time:time,altitude:Math.round(alt*100)/100};
+  }
+  function myogiField(env){
+    if(!env.myogi)return {altitude:null,height:.5,gravity:0,vertical:0,intensity:.5,lightY:.5};
+    var a=env.myogi.altitude,day=clamp(a/77,0,1),twilight=clamp((a+18)/18,0,1),rise=clamp((a-15)/55,0,1);
+    return {altitude:a,height:day,gravity:a<0?.36+.36*(1-twilight):.36-.93*clamp(a/65,0,1),vertical:rise,intensity:.12+.23*twilight+.65*Math.sqrt(day),lightY:.79-.62*day};
+  }
   var HIRONO_SOURCE={key:'hirono',lat:37.21742,lon:141.00776,vars:'temperature_2m,cloud_cover,precipitation,wind_speed_10m,is_day,weather_code'};
   var hironoLive=true, hironoLastAttempt=0, hironoPending=null, hironoRequest=false;
   var ENV_SOURCES = [
@@ -564,7 +583,7 @@
     {key:'rain',lat:24.320129,lon:124.08766,vars:'precipitation'}, HIRONO_SOURCE
   ];
   function validEnv(e) {
-    var result={wind:null,pressure:null,rain:null,hirono:null};
+    var result={wind:null,pressure:null,rain:null,hirono:null,myogi:null};
     function finite(v,min,max){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;}
     function time(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v);}
     if(!e||typeof e!=='object')return result;
@@ -573,12 +592,13 @@
     if(e.rain&&finite(e.rain.value,0,200)&&time(e.rain.time))result.rain={value:e.rain.value,time:e.rain.time};
     var h=e.hirono;
     if(h&&finite(h.temperature,-60,60)&&finite(h.cloud,0,100)&&finite(h.precipitation,0,200)&&finite(h.wind,0,150)&&(h.is_day===0||h.is_day===1)&&finite(h.weather_code,0,100)&&time(h.time))result.hirono={temperature:h.temperature,cloud:h.cloud,precipitation:h.precipitation,wind:h.wind,is_day:h.is_day,weather_code:h.weather_code,time:h.time};
+    if(e.myogi&&time(e.myogi.time))result.myogi=myogiSun(e.myogi.time);
     return result;
   }
   function envFromHash(hash) {
     var m=/(?:^#|&)env=([^&]{1,1800})/.exec(hash);
     if(!m)return null;
-    try{var raw=JSON.parse(decodeURIComponent(m[1]));if(!raw||typeof raw!=='object')return null;return {env:validEnv(raw),hasHirono:Object.prototype.hasOwnProperty.call(raw,'hirono')};}catch(e){return null;}
+    try{var raw=JSON.parse(decodeURIComponent(m[1]));if(!raw||typeof raw!=='object')return null;return {env:validEnv(raw),hasHirono:Object.prototype.hasOwnProperty.call(raw,'hirono'),hasMyogi:!!(raw.myogi&&validEnv(raw).myogi)};}catch(e){return null;}
   }
   function envHash(){return '&env='+encodeURIComponent(JSON.stringify(ENV));}
   function fetchWeatherSource(p){
@@ -600,12 +620,13 @@
     hironoLastAttempt=Date.now();
     if(saved){
       ENV=saved.env;
+      myogiLive=!saved.hasMyogi;if(myogiLive)ENV.myogi=myogiSun(myogiTime(Date.now()));
       hironoLive=!saved.hasHirono;
       if(!hironoLive)return Promise.resolve();
       return fetchWeatherSource(HIRONO_SOURCE).then(function(row){ENV.hirono=validEnv({hirono:row[1]}).hirono;});
     }
-    hironoLive=true;
-    return Promise.all(ENV_SOURCES.map(fetchWeatherSource)).then(function(rows){var raw={};rows.forEach(function(row){raw[row[0]]=row[1];});ENV=validEnv(raw);});
+    hironoLive=true;myogiLive=true;
+    return Promise.all(ENV_SOURCES.map(fetchWeatherSource)).then(function(rows){var raw={myogi:{time:myogiTime(Date.now())}};rows.forEach(function(row){raw[row[0]]=row[1];});ENV=validEnv(raw);});
   }
   // Refresh the background only, at the next state boundary; the three ecological inputs stay fixed.
   function refreshHirono(){
@@ -630,7 +651,7 @@
   function ecology(elements, field, W, seed, index) {
   // Discrete ecological succession: settle a field before rendering, not continuous animation.
   var er = rngFor(seed, index, 'ecology:' + W.toFixed(2));
-  var n = elements.length, steps = 22, short = Math.min(W, 1), weather=environmentForces(ENV);
+  var n = elements.length, steps = 22, short = Math.min(W, 1), weather=environmentForces(ENV),solar=myogiField(ENV);
   elements.forEach(function(e) {
     e.age = e.carried ? (e.age || 1) + 1 : 1;
     e.vitality = e.carried ? clamp((e.vitality || 0.7) - 0.07 + range(er,-0.04,0.06),0.1,1) : range(er,0.65,1);
@@ -665,6 +686,7 @@
       // A pressure field contracts toward the centre or expands away from it.
       forces[i][0]+=(W/2-ax)*weather.pressure*0.014+weather.wx*short*0.015;
       forces[i][1]+=(0.5-ay)*weather.pressure*0.014+weather.wy*short*0.015;
+      if(solar.altitude!==null){forces[i][1]+=solar.gravity*short*.018;forces[i][0]+=(a._homeX-ax)*solar.vertical*.06;}
     }
     elements.forEach(function(e,i){
       var mobility=e.asset.asset_type==='drawing'?1:0.65;
@@ -784,7 +806,9 @@
     var r=rngFor(seed,index,'scene-orchestration'),f=environmentForces(ENV);
     var drawings=LIB.assets.some(function(a){return a.asset_type==='drawing';}),paintings=LIB.assets.some(function(a){return a.asset_type==='painting-fragment';});
     var mode=weighted(r,['balanced','horizontal-band','vertical-band','diagonal','radial','edge-cluster','void-center','large-field'],function(m){
-      return {balanced:50,'horizontal-band':10,'vertical-band':9,diagonal:8,radial:5,'edge-cluster':7,'void-center':7,'large-field':4}[m];});
+      var solar=myogiField(ENV),w={balanced:50,'horizontal-band':10,'vertical-band':9,diagonal:8,radial:5,'edge-cluster':7,'void-center':7,'large-field':4}[m];
+      if(solar.altitude!==null){if(m==='horizontal-band')w*=1.75-1.15*solar.height;if(m==='vertical-band')w*=.62+2.2*solar.vertical;if(m==='edge-cluster'&&solar.altitude<0)w*=1.2;}
+      return w;});
     var primary=weighted(r,['none','drawing-swarm','fragmentation','line-to-plane','absence'],function(m){
       var w={none:49,'drawing-swarm':drawings?14:0,fragmentation:paintings?18:0,'line-to-plane':drawings?9:0,absence:10}[m];
       if(prev&&prev.scene&&prev.scene.primary===m&&m!=='none')w*=m==='absence'?.15:.32;
@@ -910,6 +934,8 @@
     var s = { seed: seed, index: index, W: W };
     var field = goldenField(seed,index,W);
     s.scene=sceneProfile(seed,index,prev,W,field);
+    s.myogi=myogiField(ENV);
+    if(s.myogi.altitude!==null){var mr=rngFor(seed,index,'myogi-light');s.myogi.lightX=W*(.38+mr()*.24);var bias=s.myogi.gravity*.115;field.points=field.points.map(function(p){return [p[0],clamp(p[1]+bias,.06,.94)];});}
     s.composition = field.mode;
 
     // Rule 1 — light source. A Jade Sun that has just been seen is less likely to return at once
@@ -1124,10 +1150,12 @@
           var ddx = Math.max(o.x - cx2, 0, cx2 - (o.x + o.w)), ddy = Math.max(o.y - cy2, 0, cy2 - (o.y + o.h)); return Math.min(m, Math.hypot(ddx, ddy));
         }, 9);
         var sunScore=dmin/Math.min(1,W)-field.attraction*0.7*goldenDistance(cx2,cy2,W,field,2);
+        if(s.myogi.altitude!==null)sunScore-=Math.abs(cy2-s.myogi.lightY)*1.55;
         if(bs===null || sunScore>bsv){bsv=sunScore;bs=[cx2,cy2];}
       }
       s.sun = { x: bs[0], y: bs[1], r: rad, behind: r() < 0.6, color: s.groundLight ? '#2F8F6C' : '#3FAE86' };
       s.sun.layers=jadeLayers(seed,index,ENV,REDUCED,prev&&prev.sun&&prev.sun.layers);
+      if(s.myogi.altitude!==null)s.sun.layers.forEach(function(l){l.alpha*=.38+.62*s.myogi.intensity;});
       if(s.elements.some(function(e){return e.paintState&&e.paintState!=='normal';})||s.scene.secondary||s.scene.recurrence!==null)s.sun.layers=s.sun.layers.slice(0,1);
     }
     s.tint = range(r, 0.14, 0.34);
@@ -1221,6 +1249,13 @@
     var w=canvas.width,h=canvas.height,g=ctx.createLinearGradient(0,0,0,h);
     for(var k=0;k<=48;k++)g.addColorStop(k/48,hironoAt(bg,k/48));
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    // Myogi changes luminance without replacing Hirono's chromatic field.
+    // A broad low-contrast gradient, never a second visible solar disk.
+    if(s.myogi&&s.myogi.altitude!==null){
+      var sol=s.myogi,yy=sol.lightY*h,xx=sol.lightX*h,reach=Math.max(w,h)*(.78+.25*(1-sol.height)),lg=ctx.createRadialGradient(xx,yy,0,xx,yy,reach);
+      var strength=.025+.105*sol.intensity;lg.addColorStop(0,'rgba(255,255,255,'+strength+')');lg.addColorStop(.42,'rgba(255,255,255,'+(strength*.46)+')');lg.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=lg;ctx.fillRect(0,0,w,h);
+    }
     // Pixel-scale pigment grain: deterministic tile, refreshed per state, not animated.
     var key=s.seed+'|'+s.index;
     if(key!==grainKey){
@@ -1648,6 +1683,7 @@
     if(s.scene){var sceneNames={balanced:'均衡','horizontal-band':'水平','vertical-band':'垂直',diagonal:'対角',radial:'放射','edge-cluster':'偏在','void-center':'中心の空白','large-field':'大色面',none:'通常','drawing-swarm':'群生',fragmentation:'分割','line-to-plane':'線から色面',absence:'不在','color-transfer':'色彩転移',recurrence:'再来'};function sn(k){return ja?(sceneNames[k]||k):k;}
       rows.push([ja?'空間構造':'Spatial structure',sn(s.scene.structure)]);var phenomena=[sn(s.scene.primary)];if(s.scene.secondary)phenomena.push(sn(s.scene.secondary));if(s.scene.recurrence!==null)phenomena.push(sn('recurrence'));rows.push([ja?'生成現象':'Scene phenomena',phenomena.join(' / ')]);}
     function stamped(v,unit){return v?v.value+' '+unit+' / '+v.time+' JST':missing;}
+    if(s.myogi&&s.myogi.altitude!==null){rows.push([ja?'太陽高度｜妙義山':'Solar elevation | Mount Myogi',s.myogi.altitude.toFixed(1)+'° / '+ENV.myogi.time+' JST']);rows.push([ja?'妙義山の力':'Myogi field',ja?(s.myogi.gravity>0.12?'沈降':s.myogi.gravity<-.12?'上昇':'均衡'):(s.myogi.gravity>.12?'Descent':s.myogi.gravity<-.12?'Ascent':'Equilibrium')]);}
     rows.push([ja?'風｜神津島':'Wind | Kozushima',ENV.wind?ENV.wind.speed+' m/s · '+ENV.wind.direction+'° / '+ENV.wind.time+' JST':missing]);
     rows.push([ja?'現地気圧｜八方池':'Surface pressure | Happo Pond',stamped(ENV.pressure,'hPa')]);
     rows.push([ja?'降水量｜竹富島':'Precipitation | Taketomi',stamped(ENV.rain,'mm / 15 min')]);
@@ -1676,6 +1712,7 @@
       // The previous on-screen frame is still retained for the visual transition.
       if(JSON.stringify(oldHirono)!==JSON.stringify(ENV.hirono))states=[];
     }
+    if(myogiLive&&i!==index){var mt=myogiTime(Date.now());if(!ENV.myogi||ENV.myogi.time!==mt){ENV.myogi=myogiSun(mt);states=[];}}
     refreshHirono();
     var s = stateAt(i), from = document.createElement('canvas');
     from.width = canvas.width; from.height = canvas.height; from.getContext('2d').drawImage(canvas, 0, 0);
@@ -1850,6 +1887,6 @@
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
     poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus,
-    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, hironoPalette:hironoPalette, hironoAt:hironoAt,
+    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
