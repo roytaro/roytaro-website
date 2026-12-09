@@ -1106,7 +1106,13 @@
         var soft=range(r,.085,.18),hard=range(r,.005,.025),side=Math.floor(r()*4);
         e.edgeProfile=[range(r,.65,1.15),range(r,.65,1.15),range(r,.65,1.15),range(r,.65,1.15)].map(function(v,j){return j===side?soft:j===(side+2)%4?hard:(e.feather||.035)*v;});
       }
-      if(p.integration&&e.asset.id===p.drawingId&&e.ink!=='original'&&e.ink!=='#101010')e.refinedInk=p.pigment;
+      if(p.integration&&e.asset.id===p.drawingId&&e.ink!=='original'&&e.ink!=='#101010'){
+        var a=s.displayElements.find(function(x){return x.asset.id===p.paintId;});
+        if(a){
+          var x=(Math.max(e.x,a.x)+Math.min(e.x+e.w,a.x+a.w))/2-e.x-e.w/2,y=(Math.max(e.y,a.y)+Math.min(e.y+e.h,a.y+a.h))/2-e.y-e.h/2,ang=(e.angle||0)*Math.PI/180;
+          e.refinedInk={color:p.pigment,x:clamp(.5+(x*Math.cos(ang)+y*Math.sin(ang))/Math.max(.00001,e.drawW||e.w),0,1),y:clamp(.5+(-x*Math.sin(ang)+y*Math.cos(ang))/Math.max(.00001,e.drawH||e.h),0,1)};
+        }
+      }
     });
     p.scaleSpan=n>1?Math.sqrt(ordered.reduce(function(m,e){return Math.max(m,e.w*e.h);},0)/Math.max(.000001,ordered.reduce(function(m,e){return Math.min(m,e.w*e.h);},Infinity))):1;
   }
@@ -1566,6 +1572,11 @@
       inkCanvas.height=Math.min(1200,Math.max(1,Math.ceil(h)));
       inkCtx.globalCompositeOperation='source-over';inkCtx.drawImage(mask,0,0,inkCanvas.width,inkCanvas.height);
       inkCtx.globalCompositeOperation='source-in';inkCtx.fillStyle=el.ink||'#FFFFFF';inkCtx.fillRect(0,0,inkCanvas.width,inkCanvas.height);
+      if(el.refinedInk&&el.ink!=='#101010'){
+        var p=el.refinedInk,px=p.x*inkCanvas.width,py=p.y*inkCanvas.height,rad=Math.max(1,Math.max(inkCanvas.width,inkCanvas.height)*.46),g=inkCtx.createRadialGradient(px,py,0,px,py,rad);
+        g.addColorStop(0,rgba(p.color,.38));g.addColorStop(.52,rgba(p.color,.18));g.addColorStop(1,rgba(p.color,0));
+        inkCtx.globalCompositeOperation='source-atop';inkCtx.fillStyle=g;inkCtx.fillRect(0,0,inkCanvas.width,inkCanvas.height);
+      }
       inkCtx.globalCompositeOperation='source-over';drawLunarInk(ctx,inkCanvas,w,h,el.lunarBleed,U);
     }finally{ctx.restore();}
   }
@@ -1898,7 +1909,7 @@
       else if(el.asset.asset_type==='drawing'&&el.ink!=='original'&&el.ink!=='#101010'){
         item=Object.assign({},el,{ink:pale?'#20211F':mix('#FFFFFF',s.light.color,0.12)});
       }
-      if(el.refinedInk&&el.asset.asset_type==='drawing'&&item.ink!=='original'&&item.ink!=='#101010')item=Object.assign({},item,{ink:mix(item.ink,el.refinedInk,.22)});
+      // Local pigment contact is applied inside the drawing mask, not as an overall tint.
       ctx.globalAlpha=el.opacity;
       ctx.globalCompositeOperation=el.asset.asset_type==='drawing'||el.inverted||el.paintState==='chroma-extract'||el.paintState==='trace'?'source-over':(pale?'multiply':'source-over');
       drawScenePiece(ctx,item,U);
