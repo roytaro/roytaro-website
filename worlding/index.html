@@ -12,8 +12,8 @@
 <meta property="og:description" content="A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.">
 <meta property="og:url" content="https://www.roytaro.com/worlding/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../css/worlding.css?v=20261206-inter">
-<script src="../js/worlding.js?v=20261209-english-corpus" defer></script>
+<link rel="stylesheet" href="../css/worlding.css?v=20261209-law">
+<script src="../js/worlding.js?v=20261209-law" defer></script>
 </head>
 <body>
 <a class="skip" href="#w-intro" data-i18n="skip">Skip to content</a>
@@ -41,9 +41,37 @@
     <button type="button" id="w-new" data-i18n="newState">New state</button>
     <button type="button" id="w-pause" aria-pressed="false" data-i18n="pause">Pause</button>
     <button type="button" id="w-full" data-i18n="fullscreen">Full screen</button>
+    <button type="button" id="w-law-btn" aria-expanded="false" aria-controls="w-law">Law</button>
     <button type="button" id="w-info-btn" aria-expanded="false" aria-controls="w-info" data-i18n="info">Info</button>
     <a id="w-exit" href="../" data-href-en="../" data-href-ja="../ja/" data-i18n="exit">Exit</a>
   </div>
+  <aside class="w-law" id="w-law" hidden aria-labelledby="w-law-title-en">
+    <button type="button" class="w-law-close" id="w-law-close" data-i18n="closeLaw" aria-label="Close Law">Close</button>
+    <div class="w-law-copy" lang="en"><h2 id="w-law-title-en" tabindex="-1">Laws of the World</h2>
+      <p>The visual imagery and poetry in Worlding are generated using meteorological data gathered from different locations on Earth. The artist assigns a distinct generative law to the natural conditions of each place.</p>
+      <h3>Kozushima (Izu Islands, Tokyo)</h3>
+      <p>Wind speed and direction influence the direction and intensity of movement of fragments of paintings and drawings, as well as the probability of particular verbs appearing in the poetry.</p>
+      <h3>Happo Pond (Hakuba, Nagano Prefecture)</h3>
+      <p>Atmospheric pressure at Happo Pond, situated approximately 2,060 metres above sea level, alters the density and spacing of forms within the composition, as well as the length of the final line of the poem.</p>
+      <h3>Taketomi Island (Yaeyama Islands, Okinawa Prefecture)</h3>
+      <p>Precipitation alters the contours of painting fragments, the generation of lines, and the ways in which words are brought together in the poetry.</p>
+      <h3>Hirono (Fukushima Prefecture)</h3>
+      <p>Meteorological conditions, including solar elevation, cloud cover and air temperature, influence the colours of a background evocative of the sky and sea, as well as the probability of particular nouns appearing in the poetry.</p>
+      <p>These are all places the artist has visited and where he has encountered landscapes through the making of paintings and poetry. The natural conditions gathered from each place transcend geographical distances and coexist within a single image.</p>
+      <p>As the conditions that give rise to different landscapes overlap, a new landscape emerges — one that exists nowhere on Earth.</p></div>
+    <div class="w-law-copy" lang="ja"><h2 id="w-law-title-ja" tabindex="-1">世界の生成法則</h2>
+      <p>Worldingにおける視覚イメージと詩は、地球上の異なる場所から取得した気象情報をもとに生成される。それぞれの土地の自然条件には、作家によって独自の生成法則が与えられている。</p>
+      <h3>神津島（東京都・伊豆諸島）</h3>
+      <p>風速と風向が、絵画やドローイングの断片の移動方向や運動の強さ、詩における動詞の出現確率を変化させる。</p>
+      <h3>八方池（長野県・白馬）</h3>
+      <p>標高約2,060メートルに位置する八方池の気圧が、画面内の形態の密度や間隔、詩の最終行の長さを変化させる。</p>
+      <h3>竹富島（沖縄県・八重山諸島）</h3>
+      <p>降水量が、絵画の断片の輪郭や線の生成、詩における言葉と言葉の結びつき方を変化させる。</p>
+      <h3>広野町（福島県）</h3>
+      <p>太陽高度や雲量、気温などの気象条件が、空と海を想起させる背景の色彩や、詩における名詞の出現確率を変化させる。</p>
+      <p>これらはすべて、作家が実際に足を運び、絵画や詩の制作を通して風景に触れてきた場所である。それぞれの土地から採集された自然条件は、地理的な隔たりを越えて、一つの画面のなかに共存する。</p>
+      <p>異なる風景の生成条件が重なり合うことで、地球上のどこにも存在しない新たな風景が生まれる。</p></div>
+  </aside>
   <aside class="w-info" id="w-info" hidden>
     <div class="w-info-poem" id="w-poem-text"></div>
     <dl id="w-info-list"></dl>
