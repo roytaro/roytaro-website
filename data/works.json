@@ -175,7 +175,9 @@
           "credit": null,
           "photo_credit": null
         }
-      ]
+      ],
+      "description_author_verified_ja": true,
+      "description_author_verified_en": true
     },
     {
       "id": "w04",
@@ -496,7 +498,9 @@
           "credit": null,
           "photo_credit": null
         }
-      ]
+      ],
+      "description_author_verified_ja": true,
+      "description_author_verified_en": true
     },
     {
       "id": "w09",
@@ -548,7 +552,9 @@
           "credit": null,
           "photo_credit": null
         }
-      ]
+      ],
+      "description_author_verified_ja": true,
+      "description_author_verified_en": true
     },
     {
       "id": "w10",
@@ -614,7 +620,9 @@
           "credit": null,
           "photo_credit": null
         }
-      ]
+      ],
+      "description_author_verified_ja": true,
+      "description_author_verified_en": true
     },
     {
       "id": "w11",
@@ -703,7 +711,9 @@
           "credit": null,
           "photo_credit": null
         }
-      ]
+      ],
+      "description_author_verified_ja": true,
+      "description_author_verified_en": true
     },
     {
       "id": "w12",
@@ -779,7 +789,9 @@
           "credit": null,
           "photo_credit": null
         }
-      ]
+      ],
+      "description_author_verified_ja": true,
+      "description_author_verified_en": true
     },
     {
       "id": "w13",
@@ -856,7 +868,9 @@
           "credit": null,
           "photo_credit": null
         }
-      ]
+      ],
+      "description_author_verified_ja": true,
+      "description_author_verified_en": true
     },
     {
       "id": "w14",
@@ -1097,7 +1111,9 @@
           "credit": null,
           "photo_credit": null
         }
-      ]
+      ],
+      "description_author_verified_ja": true,
+      "description_author_verified_en": true
     },
     {
       "id": "w18",
