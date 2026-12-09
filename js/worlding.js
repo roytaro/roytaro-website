@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.2.0. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.3.0. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.2.0';
+  var ALGORITHM_VERSION = '0.3.0';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -31,7 +31,7 @@
       intro1: "A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.",
       intro2: "Every image comes from an existing painting or drawing, and every word is the artist's own. A program pairs image and word, moment by moment.",
       intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
-      note: "Composition depends on the window's proportions; the same seed and state reproduce the same arrangement at the same proportions.",
+      note: "Composition depends on the window's proportions; the same seed, state and environmental snapshot reproduce the same arrangement at the same proportions.",
       seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
       poem: 'Poem', mode: 'Rhythm', none: '—', undated: 'undated',
       modes: { dense: 'dense', sparse: 'sparse', silence: 'silence' },
@@ -44,7 +44,7 @@
       intro1: "自動生成プロジェクト。Roy Taroの絵画・ドローイングの断片と詩の行が、移り変わる光のもとで新しく結びつき、訪れるたびに異なるイメージがあらわれます。",
       intro2: "画像はすべて既存の絵画やドローイングに由来し、言葉はすべて作家自身のものです。プログラムが毎瞬間、画像と言葉を結びつけます。",
       intro3: '静止した画面と、無音。ときどき新しい状態があらわれます。いつでも一時停止できます。',
-      note: '構図は画面の縦横比によって変わります。同じシードと状態番号は、同じ縦横比で同じ配置を再現します。',
+      note: '構図は画面の縦横比によって変わります。同じシード・状態番号・環境情報は、同じ縦横比で同じ配置を再現します。',
       seed: 'シード', state: '状態', algorithm: 'アルゴリズム', assets: '素材セット', light: '光', fragments: '絵画の断片',
       poem: '詩', mode: 'リズム', none: '—', undated: '日付なし',
       modes: { dense: '密', sparse: '疎', silence: '静止' },
@@ -196,15 +196,68 @@
   }
   function coverAt(rects, x, y) { return rects.some(function (r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }); }
 
+
+  /* ------------------------------------------------------------ Environmental coupling: Chimeric Landscape */
+  // A visit samples three places once. Shared state links freeze the inputs for reproducibility.
+  var ENV = {wind:null, pressure:null, rain:null};
+  var ENV_SOURCES = [
+    {key:'wind', lat:34.19, lon:139.1335, elevation:138, vars:'wind_speed_10m,wind_direction_10m'},
+    {key:'pressure',lat:36.694228,lon:137.784525,elevation:2060,vars:'surface_pressure'},
+    {key:'rain',lat:24.320129,lon:124.08766,vars:'precipitation'}
+  ];
+  function validEnv(e) {
+    var result={wind:null,pressure:null,rain:null};
+    function finite(v,min,max){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;}
+    function time(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v);}
+    if(!e||typeof e!=='object')return result;
+    if(e.wind&&finite(e.wind.speed,0,150)&&finite(e.wind.direction,0,360)&&time(e.wind.time))result.wind={speed:e.wind.speed,direction:e.wind.direction,time:e.wind.time};
+    if(e.pressure&&finite(e.pressure.value,600,1000)&&time(e.pressure.time))result.pressure={value:e.pressure.value,time:e.pressure.time};
+    if(e.rain&&finite(e.rain.value,0,200)&&time(e.rain.time))result.rain={value:e.rain.value,time:e.rain.time};
+    return result;
+  }
+  function envFromHash(hash) {
+    var m=/(?:^#|&)env=([^&]{1,1800})/.exec(hash);
+    if(!m)return null;
+    try{return validEnv(JSON.parse(decodeURIComponent(m[1])));}catch(e){return null;}
+  }
+  function envHash(){return '&env='+encodeURIComponent(JSON.stringify(ENV));}
+  function fetchEnvironment() {
+    var saved=envFromHash(location.hash);
+    if(saved){ENV=saved;return Promise.resolve();}
+    return Promise.all(ENV_SOURCES.map(function(p){
+      var url='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current='+p.vars+'&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=1&cell_selection=land'+(p.elevation?'&elevation='+p.elevation:'');
+      var controller=typeof AbortController==='function'?new AbortController():null;
+      var timer;
+      return Promise.race([
+        fetch(url,controller?{signal:controller.signal}:{}).then(function(r){if(!r.ok)throw new Error('weather');return r.json();}),
+        new Promise(function(_,reject){timer=setTimeout(function(){if(controller)controller.abort();reject(new Error('weather timeout'));},4500);})
+      ]).then(function(d){
+        var c=d.current||{}, v;
+        if(p.key==='wind')v={speed:c.wind_speed_10m,direction:c.wind_direction_10m,time:c.time};
+        else v={value:p.key==='pressure'?c.surface_pressure:c.precipitation,time:c.time};
+        return [p.key,v];
+      }).catch(function(){return [p.key,null];}).then(function(v){clearTimeout(timer);return v;});
+    })).then(function(rows){var raw={};rows.forEach(function(row){raw[row[0]]=row[1];});ENV=validEnv(raw);});
+  }
+  function environmentForces(e){
+    var wind=e.wind, speed=wind?clamp(wind.speed/18,0,1):0;
+    // Weather directions describe where wind comes from; north is up in the field.
+    var angle=wind?wind.direction*Math.PI/180:0;
+    return {wx:-Math.sin(angle)*speed,wy:Math.cos(angle)*speed,
+      pressure:e.pressure?clamp((e.pressure.value-790)/35,-1,1):0,
+      rain:e.rain?clamp(Math.log(1+e.rain.value)/Math.log(5),0,1):0};
+  }
+
   /* ------------------------------------------------------------ Artificial ecology */
   function ecology(elements, field, W, seed, index) {
   // Discrete ecological succession: settle a field before rendering, not continuous animation.
   var er = rngFor(seed, index, 'ecology:' + W.toFixed(2));
-  var n = elements.length, steps = 22, short = Math.min(W, 1);
+  var n = elements.length, steps = 22, short = Math.min(W, 1), weather=environmentForces(ENV);
   elements.forEach(function(e) {
     e.age = e.carried ? (e.age || 1) + 1 : 1;
     e.vitality = e.carried ? clamp((e.vitality || 0.7) - 0.07 + range(er,-0.04,0.06),0.1,1) : range(er,0.65,1);
     e._homeX = e.x + e.w/2; e._homeY = e.y + e.h/2;
+    if(e.asset.asset_type==='painting-fragment') {if(typeof e.baseFeather!=='number')e.baseFeather=e.feather||0; e.feather=clamp(e.baseFeather+weather.rain*0.075,0,0.18);}
   });
   for (var k=0; k<steps; k++) {
     var forces = elements.map(function(){return [0,0];});
@@ -220,7 +273,7 @@
         });
         var related=1-colorDistance/180, mixed=a.asset.asset_type!==b.asset.asset_type;
         var reach=short*(mixed?0.7:0.55);
-        var target=Math.min(short*0.55,Math.max(short*0.13,0.32*Math.hypot(a.w+b.w,a.h+b.h)));
+        var target=Math.min(short*0.65,Math.max(short*0.10,0.32*Math.hypot(a.w+b.w,a.h+b.h)*(1-weather.pressure*0.28)));
         var overlap=overlapArea(a,b)/Math.max(0.000001,Math.min(a.w*a.h,b.w*b.h));
         var f= d<reach ? (d-target)*(mixed?0.27:0.16)*(0.45+related*0.55) : 0;
         if(overlap>0.36) f-=short*(overlap-0.36)*0.4;
@@ -231,6 +284,9 @@
       }
       var home=field.mode==='ordered'?0.20:field.mode==='drift'?0.10:0.035;
       forces[i][0]+=(a._homeX-ax)*home; forces[i][1]+=(a._homeY-ay)*home;
+      // A pressure field contracts toward the centre or expands away from it.
+      forces[i][0]+=(W/2-ax)*weather.pressure*0.014+weather.wx*short*0.015;
+      forces[i][1]+=(0.5-ay)*weather.pressure*0.014+weather.wy*short*0.015;
     }
     elements.forEach(function(e,i){
       var mobility=e.asset.asset_type==='drawing'?1:0.65;
@@ -369,6 +425,9 @@
     s.lines = [];
     elements.forEach(function (e) {
       var nl = r() < 0.55 ? 1 : (r() < 0.35 ? 2 : 0);
+      var rain=environmentForces(ENV).rain, rainR=rngFor(seed,index,'rain-lines:'+e.asset.id);
+      if(rainR()<rain*0.9)nl+=1;
+      if(rainR()<rain*0.45)nl+=1;
       for (var i = 0; i < nl; i++) {
         var side = Math.floor(r() * 4), u = range(r, 0.1, 0.9), px, py, nx, ny;
         if (side === 0) { px = e.x + u * e.w; py = e.y; nx = 0; ny = -1; }
@@ -378,7 +437,7 @@
         if (coverAt(rects.filter(function (o) { return o !== e; }), px + nx * 0.03, py + ny * 0.03)) continue; // boundary must face open space
         var ang = (e.asset.stroke_angle + range(r, -18, 18)) * Math.PI / 180, dx = Math.cos(ang), dy = Math.sin(ang);
         if (dx * nx + dy * ny < 0) { dx = -dx; dy = -dy; }
-        var len = range(r, 0.12, 0.38) * (0.6 + fr2), pts = [[px, py]], x = px, y = py, bend = range(r, -0.9, 0.9);
+        var len = range(r, 0.12, 0.38) * (0.6 + fr2), pts = [[px, py]], x = px, y = py, bend = range(r, -0.9, 0.9)*(1+rain*0.55);
         for (var k2 = 1; k2 <= 14; k2++) {
           var a2 = Math.atan2(dy, dx) + bend * 0.06 * k2 + range(r, -0.05, 0.05);
           x += Math.cos(a2) * len / 14; y += Math.sin(a2) * len / 14; pts.push([x, y]);
@@ -569,7 +628,7 @@
     return states[i];
   }
   function updateURL() {
-    try { history.replaceState(null, '', location.pathname + location.search + '#seed=' + seed + '&state=' + index); } catch (e) { /* file:// */ }
+    try { history.replaceState(null, '', location.pathname + location.search + '#seed=' + seed + '&state=' + index + envHash()); } catch (e) { /* file:// */ }
   }
   function describe(s) {
     canvas.setAttribute('aria-label', t.describe(s));
@@ -580,8 +639,15 @@
     }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var rows = [[t.seed, seed], [t.state, String(index)], [t.light, LANG === 'ja' ? s.light.label_ja : s.light.label_en], [t.mode, t.modes[s.mode]],
       [t.fragments, titles.join(', ') || t.none], [t.algorithm, ALGORITHM_VERSION], [t.assets, LIB.assetSet]];
+    var ja=LANG==='ja', missing=ja?'未取得・作用なし':'Unavailable — no effect';
+    function stamped(v,unit){return v?v.value+' '+unit+' / '+v.time+' JST':missing;}
+    rows.push([ja?'風｜神津島':'Wind | Kozushima',ENV.wind?ENV.wind.speed+' m/s · '+ENV.wind.direction+'° / '+ENV.wind.time+' JST':missing]);
+    rows.push([ja?'現地気圧｜八方池':'Surface pressure | Happo Pond',stamped(ENV.pressure,'hPa')]);
+    rows.push([ja?'降水量｜竹富島':'Precipitation | Taketomi',stamped(ENV.rain,'mm / 15 min')]);
     var dl = document.getElementById('w-info-list'); dl.textContent = '';
     rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
+    var dt=document.createElement('dt'),dd=document.createElement('dd'),source=document.createElement('a');
+    dt.textContent=ja?'環境データ':'Environmental data';source.href='https://open-meteo.com/';source.textContent='Open-Meteo';source.target='_blank';source.rel='noopener noreferrer';dd.appendChild(source);dd.appendChild(document.createTextNode(ja?'（モデル推定値・入場時に固定、CC BY 4.0）':' (model estimates, fixed on entry, CC BY 4.0)'));dl.appendChild(dt);dl.appendChild(dd);
   }
   function present(i, forceCut) {
     cancelAnimationFrame(anim); clearTimeout(holdTimer);
@@ -665,7 +731,7 @@
       document.getElementById('w-intro').hidden = true; stage.hidden = false; document.body.classList.add('w-running');
       statusEl.textContent = t.loading;
       sizeCanvas(); ctx.fillStyle = '#141B29'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      loadLibrary().then(function () {
+      Promise.all([loadLibrary(),fetchEnvironment()]).then(function () {
         if (!document.fonts || !document.fonts.load) return;
         var poemText = LIB.poems.map(function(p) { return p.text || JSON.stringify(p); }).join(' ');
         return Promise.race([Promise.all([
@@ -689,7 +755,7 @@
       if (document.fullscreenElement) { document.exitFullscreen(); }
     });
     document.getElementById('w-copy').addEventListener('click', function () {
-      var url = location.origin + location.pathname + (LANG === 'ja' ? '?lang=ja' : '') + '#seed=' + seed + '&state=' + index;
+      var url = location.origin + location.pathname + (LANG === 'ja' ? '?lang=ja' : '') + '#seed=' + seed + '&state=' + index + envHash();
       var done = function () { document.getElementById('w-copied').textContent = t.copied; };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt('', url); }); else prompt('', url);
     });
@@ -709,5 +775,6 @@
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
+    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
