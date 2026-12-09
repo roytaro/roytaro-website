@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.4.1. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.4.2. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.4.1';
+  var ALGORITHM_VERSION = '0.4.2';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -328,6 +328,30 @@
   });
 }
 
+  /* ------------------------------------------------------------ Material variation */
+  // Independent seeded choices keep transformations reproducible.
+  function drawingAngle(seed,index,id,previous){
+    var r=rngFor(seed,index,'drawing-orientation:'+id),roll=r(),a;
+    if(typeof previous==='number'){
+      if(roll<0.52)return previous;
+      if(roll<0.87)a=previous+range(r,-35,35);
+      else a=previous+(r()<0.5?-1:1)*pick(r,[90,180]);
+    }else{
+      if(roll<0.40)a=0;
+      else if(roll<0.73)a=range(r,-40,40);
+      else if(roll<0.93)a=pick(r,[-90,90,180])+range(r,-9,9);
+      else a=range(r,-180,180);
+    }
+    return ((a+180)%360+360)%360-180;
+  }
+  function drawingGeometry(w,h,angle,W){
+    var a=angle*Math.PI/180,c=Math.abs(Math.cos(a)),q=Math.abs(Math.sin(a));
+    var bw=w*c+h*q,bh=w*q+h*c;
+    var k=Math.min(1,W*G/Math.max(0.000001,bw),0.92/Math.max(0.000001,bh));
+    return {w:bw*k,h:bh*k,drawW:w*k,drawH:h*k,angle:angle};
+  }
+  function invertedColor(color){return rgbHex(hexRgb(color).map(function(v){return 255-v;}));}
+
   /* ------------------------------------------------------------ State + Rule engines */
   function generate(seed, index, prev, W) {
     var r = rngFor(seed, index, 'state:' + W.toFixed(2));
@@ -389,6 +413,10 @@
         var e0 = pool.splice(Math.floor(r() * pool.length), 1)[0];
         var sc = range(r, 0.8, 1.2), e1 = Object.assign({}, e0);
         e1.w = e0.w * sc; e1.h = e0.h * sc;
+        if(e0.asset.asset_type==='drawing'){
+          var nextAngle=drawingAngle(seed,index,e0.asset.id,e0.angle);
+          Object.assign(e1,drawingGeometry((e0.drawW||e0.w)*sc,(e0.drawH||e0.h)*sc,nextAngle,W));
+        }
         e1.x = clamp(e0.x + W * range(r, -0.075, 0.075), -0.1 * e1.w, W - e1.w * 0.9);
         e1.y = clamp(e0.y + range(r, -0.1, 0.1), -0.1 * e1.h, 1 - e1.h * 0.9);
         // Retain continuity while responding to the new golden field.
@@ -413,6 +441,11 @@
       // Secondary forms can echo a golden interval in scale.
       if(c>0 && field.mode!=='rupture' && r()<0.55) hgt*=G;
       var wid = hgt * ar; if (wid > W * G) { wid = W * G; hgt = wid / ar; }
+      var geometry=null;
+      if(a.asset_type==='drawing'){
+        geometry=drawingGeometry(wid,hgt,drawingAngle(seed,index,a.id),W);
+        wid=geometry.w;hgt=geometry.h;
+      }
       // Placement: prefer partial overlap (interference) over isolation or full cover, avoid the exact centre.
       var best = null, bestScore = -1e9;
       for (var q = 0; q < 28; q++) {
@@ -425,13 +458,18 @@
       }
       var el = { asset: a, x: best.x, y: best.y, w: wid, h: hgt, opacity: range(r, a.opacity_range[0], a.opacity_range[1]),
         feather: r() < 0.5 ? 0 : range(r, 0.03, 0.08), z: r() };
+      if(geometry)Object.assign(el,geometry);
       elements.push(el); rects.push(el);
     }
     ecology(elements, field, W, seed, index);
     elements.sort(function (p, q) { return (p.carried ? -1 : 0) - (q.carried ? -1 : 0) || p.z - q.z; });
     // Independent seeded colour choices preserve the existing composition RNG.
     elements.forEach(function (e) {
-      if (e.asset.asset_type !== 'drawing') return;
+      if (e.asset.asset_type !== 'drawing') {
+        var ir=rngFor(seed,index,'painting-inversion:'+e.asset.id);
+        e.inverted=ir()<(e.carried&&e.inverted?0.40:0.04);
+        return;
+      }
       var inkR = rngFor(seed, index, 'drawing-ink:' + e.asset.id), roll = inkR();
       if (!s.groundLight && roll < 0.08) e.ink = '#101010';
       else if (e.asset.chromatic && roll < (s.groundLight ? 0.15 : 0.20)) e.ink = 'original';
@@ -456,8 +494,14 @@
         else if (side === 1) { px = e.x + e.w; py = e.y + u * e.h; nx = 1; ny = 0; }
         else if (side === 2) { px = e.x + u * e.w; py = e.y + e.h; nx = 0; ny = 1; }
         else { px = e.x; py = e.y + u * e.h; nx = -1; ny = 0; }
+        // Emit from the actual rotated drawing edge, not the surrounding bounding box.
+        if(e.asset.asset_type==='drawing'&&typeof e.angle==='number'){
+          var da=e.angle*Math.PI/180,dc=Math.cos(da),ds=Math.sin(da),lx=(px-e.x-e.w/2)*e.drawW/e.w,ly=(py-e.y-e.h/2)*e.drawH/e.h;
+          px=e.x+e.w/2+lx*dc-ly*ds;py=e.y+e.h/2+lx*ds+ly*dc;
+          var nnx=nx*dc-ny*ds;ny=nx*ds+ny*dc;nx=nnx;
+        }
         if (coverAt(rects.filter(function (o) { return o !== e; }), px + nx * 0.03, py + ny * 0.03)) continue; // boundary must face open space
-        var ang = (e.asset.stroke_angle + range(r, -18, 18)) * Math.PI / 180, dx = Math.cos(ang), dy = Math.sin(ang);
+        var ang = (e.asset.stroke_angle + (e.angle||0) + range(r, -18, 18)) * Math.PI / 180, dx = Math.cos(ang), dy = Math.sin(ang);
         if (dx * nx + dy * ny < 0) { dx = -dx; dy = -dy; }
         var len = range(r, 0.12, 0.38) * (0.6 + fr2), pts = [[px, py]], x = px, y = py, bend = range(r, -0.9, 0.9)*(1+rain*0.55);
         for (var k2 = 1; k2 <= 14; k2++) {
@@ -466,6 +510,7 @@
         }
         var lineColor = e.asset.palette[1 + Math.floor(r() * 2)] || e.asset.palette[0];
         if (e.asset.asset_type === 'drawing' && e.ink !== 'original') lineColor = e.ink;
+        if(e.inverted)lineColor=invertedColor(lineColor);
         s.lines.push({ pts: pts, color: lineColor, drawingInk: e.asset.asset_type === 'drawing' && e.ink !== 'original' ? e.ink : null, width: range(r, 0.0022, 0.0065), alpha: range(r, 0.6, 0.92) });
       }
     });
@@ -656,17 +701,42 @@
     return c;
   }
   function drawDrawing(ctx,el,U) {
-    var mask=drawingMask(el.asset), x=el.x*U,y=el.y*U,w=Math.max(1,el.w*U),h=Math.max(1,el.h*U);
-    if(el.ink==='original'){ctx.drawImage(mask,x,y,w,h);return;}
-    inkCanvas.width=Math.min(1200,Math.max(1,Math.ceil(w)));
-    inkCanvas.height=Math.min(1200,Math.max(1,Math.ceil(h)));
-    inkCtx.globalCompositeOperation='source-over';inkCtx.drawImage(mask,0,0,inkCanvas.width,inkCanvas.height);
-    inkCtx.globalCompositeOperation='source-in';inkCtx.fillStyle=el.ink||'#FFFFFF';inkCtx.fillRect(0,0,inkCanvas.width,inkCanvas.height);
-    inkCtx.globalCompositeOperation='source-over';ctx.drawImage(inkCanvas,x,y,w,h);
+    var mask=drawingMask(el.asset),w=Math.max(1,(el.drawW||el.w)*U),h=Math.max(1,(el.drawH||el.h)*U);
+    ctx.save();
+    ctx.translate((el.x+el.w/2)*U,(el.y+el.h/2)*U);
+    ctx.rotate((el.angle||0)*Math.PI/180);
+    try{
+      if(el.ink==='original'){ctx.drawImage(mask,-w/2,-h/2,w,h);return;}
+      inkCanvas.width=Math.min(1200,Math.max(1,Math.ceil(w)));
+      inkCanvas.height=Math.min(1200,Math.max(1,Math.ceil(h)));
+      inkCtx.globalCompositeOperation='source-over';inkCtx.drawImage(mask,0,0,inkCanvas.width,inkCanvas.height);
+      inkCtx.globalCompositeOperation='source-in';inkCtx.fillStyle=el.ink||'#FFFFFF';inkCtx.fillRect(0,0,inkCanvas.width,inkCanvas.height);
+      inkCtx.globalCompositeOperation='source-over';ctx.drawImage(inkCanvas,-w/2,-h/2,w,h);
+    }finally{ctx.restore();}
+  }
+  // Canvas inversion works in Safari without relying on CanvasRenderingContext2D.filter.
+  // Bounded, lazily computed LRU: no duplicate source images or persistent storage.
+  var invertedImages=new Map();
+  function invertedImage(asset,img){
+    if(invertedImages.has(asset.id)){
+      var cached=invertedImages.get(asset.id);invertedImages.delete(asset.id);invertedImages.set(asset.id,cached);return cached;
+    }
+    var c=document.createElement('canvas'),scale=Math.min(1,1200/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+    c.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));c.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+    try{
+      var cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,c.width,c.height);
+      var im=cx.getImageData(0,0,c.width,c.height),p=im.data;
+      for(var i=0;i<p.length;i+=4){p[i]=255-p[i];p[i+1]=255-p[i+1];p[i+2]=255-p[i+2];}
+      cx.putImageData(im,0,0);
+    }catch(err){return img;}
+    invertedImages.set(asset.id,c);
+    if(invertedImages.size>3){var key=invertedImages.keys().next().value,prev=invertedImages.get(key);invertedImages.delete(key);prev.width=prev.height=1;}
+    return c;
   }
   function drawFragment(ctx, el, U) {
     if (el.asset.asset_type === 'drawing') { drawDrawing(ctx,el,U); return; }
     var img = LIB.images[el.asset.id]; if (!img) return;
+    if(el.inverted)img=invertedImage(el.asset,img);
     var x = el.x * U, y = el.y * U, w = Math.max(1, el.w * U), h = Math.max(1, el.h * U);
     if (!el.feather) { ctx.drawImage(img, x, y, w, h); return; }
     feather.width = Math.ceil(w); feather.height = Math.ceil(h);
@@ -737,7 +807,7 @@
         item=Object.assign({},el,{ink:pale?'#20211F':mix('#FFFFFF',s.light.color,0.12)});
       }
       ctx.globalAlpha=el.opacity;
-      ctx.globalCompositeOperation=el.asset.asset_type==='drawing'?'source-over':(pale?'multiply':'source-over');
+      ctx.globalCompositeOperation=el.asset.asset_type==='drawing'||el.inverted?'source-over':(pale?'multiply':'source-over');
       drawFragment(ctx,item,U);
     });
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
@@ -779,6 +849,8 @@
     rows.push([ja?'風｜神津島':'Wind | Kozushima',ENV.wind?ENV.wind.speed+' m/s · '+ENV.wind.direction+'° / '+ENV.wind.time+' JST':missing]);
     rows.push([ja?'現地気圧｜八方池':'Surface pressure | Happo Pond',stamped(ENV.pressure,'hPa')]);
     rows.push([ja?'降水量｜竹富島':'Precipitation | Taketomi',stamped(ENV.rain,'mm / 15 min')]);
+    var inv=s.elements.filter(function(e){return e.inverted;}).length,rot=s.elements.filter(function(e){return e.asset.asset_type==='drawing'&&Math.abs(e.angle||0)>0.1;}).length;
+    if(inv||rot)rows.push([ja?'素材の変容':'Material variation',(ja?'色彩反転 ':'Inverted ')+inv+' · '+(ja?'回転 ':'Rotated ')+rot]);
     var h=ENV.hirono, hp=hironoPalette(h);
     var phaseNames={dawn:'朝',day:'日中',dusk:'夕暮れ',night:'夜'},weatherNames={clear:'晴天',broken:'晴れ・雲',overcast:'曇天・霧',rain:'雨・雷雨',snow:'雪'};
     rows.push([ja?'背景色彩':'Color field',ja?phaseNames[hp.phase]+' / '+weatherNames[hp.weather]:(hp.phase+' / '+hp.weather)]);
