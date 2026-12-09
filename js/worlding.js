@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.6.2. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.6.3. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.6.2';
+  var ALGORITHM_VERSION = '0.6.3';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -991,6 +991,17 @@
     else if(s.scene.structure==='large-field')count=Math.min(count+Math.floor(wide+wideR()),wide>=.5?3:2);
     else count=Math.min(count+extra,4+Math.ceil(wide*4));
 
+    // Tall supports occasionally condense into a richer field. Keep this
+    // stream independent so wide supports retain their exact prior sequence.
+    var portraitBase=count,portraitBoost=0,tall=clamp((1-W)/.55,0,1);
+    var portraitR=rngFor(seed,index,'portrait-support-density');
+    if(W<1&&s.mode==='dense'&&s.scene.primary==='none'&&!s.scene.secondary&&s.scene.recurrence===null&&s.scene.structure!=='large-field'){
+      if(portraitR()<.18+tall*.28){
+        portraitBoost=1+(portraitR()<.22*tall?1:0);
+        count=Math.min(6,count+portraitBoost);
+      }
+    }
+
     // Rule 4 — light ↔ colour: fragments are chosen by the relation between their palette and the light.
     function affinity(a) {
       var d = Math.min.apply(null, a._hues.slice(0, 3).map(function (h) { return hueDist(h, s.lightHue); })) / 180;
@@ -1027,8 +1038,8 @@
     for (var c = elements.length; c < count; c++) {
       // Rule 5 — void ↔ emergence: the less free space, the less likely another form appears.
       var fr = freeRatio(rects, W);
-      var emergence=fr*(1.35+wide*(s.scene.primary==='none'&&s.mode==='dense'?.53:.25));
-      if(c>0&&(wide>0&&fr<.29||r()>emergence))break;
+      var emergence=fr*(1.35+wide*(s.scene.primary==='none'&&s.mode==='dense'?.53:.25)+(portraitBoost?.10+.10*tall:0));
+      if(c>0&&((wide>0||portraitBoost)&&fr<.29||r()>emergence))break;
       var cand = LIB.assets.filter(function (a) { return !used[a.id]; });
       if(c===0&&s.scene.primary!=='none'){
         var required=s.scene.primary==='fragmentation'||s.scene.absence==='painting'?'painting-fragment':'drawing';
@@ -1045,6 +1056,7 @@
       var wid = hgt * ar; if (wid > W * G) { wid = W * G; hgt = wid / ar; }
       // Additional forms act as subordinate material, not new effects.
       if(wide>0&&c>=4){var subordinate=1-wide*range(wideR,.12,.29);wid*=subordinate;hgt*=subordinate;}
+      else if(portraitBoost&&c>=portraitBase){var subordinate=1-tall*range(portraitR,.08,.18);wid*=subordinate;hgt*=subordinate;}
       if(c===0&&s.scene.structure==='large-field'&&s.scene.primary==='none'){var boost=Math.min(1.8,W*.84/wid,.72/hgt);wid*=boost;hgt*=boost;}
       if(s.scene.primary==='absence'){wid*=.58;hgt*=.58;}
       var geometry=null;
@@ -1066,6 +1078,7 @@
         feather: r() < 0.5 ? 0 : range(r, 0.03, 0.08), z: r() };
       if(geometry)Object.assign(el,geometry);
       if(wide>0&&c>=4)el.opacity*=1-wide*range(wideR,.08,.24);
+      else if(portraitBoost&&c>=portraitBase)el.opacity*=1-tall*range(portraitR,.06,.16);
       elements.push(el); rects.push(el);
     }
     sceneRecall(s,elements,field);rects=elements.slice();
