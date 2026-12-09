@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.5.0. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.5.1. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.5.0';
+  var ALGORITHM_VERSION = '0.5.1';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -202,10 +202,13 @@
   // Japanese candidates are checked against the original lines; English uses word boundaries.
   var POETIC_CANDIDATES={
     jaN:'山|山々|庭|草木|樹|樹々|葉むら|星|星たち|眼|水辺|海|雲|空|銀河|陽|橋|光|月|夜|草原|大地|森|世界|風景|水平線|地平|川|島|波|火|炎|太陽|記憶|沈黙|雪原|月光|流星|水晶|繭|井戸|影|木立|石|光の雪|星の網|銀の網|世界の果て|海の果て|空の果て'.split('|'),
-    jaV:'立ちあがる|こぼれる|かがやく|溶けていく|燃える|流れる|ひろがる|浮かびあがる|沈んでいる|息づいている|点滅する|眠る|夢みる|見つめる|消えていく|あらわれる|時を待つ|回転する|過ぎ去っていく'.split('|'),
+    jaV:'立ちあがる|こぼれる|かがやく|溶けていく|燃える|流れる|ひろがる|浮かびあがる|沈んでいる|息づいている|点滅する|眠る|夢みる|見つめる|消えていく|あらわれる|時を待つ|回転する|過ぎ去っていく|降る|浮かぶ|ひらく|息をひそめる|揺れる|のびる|またたく|ふるえる'.split('|'),
     enN:'mountain garden sea sky light night fire world island tree horizon moon land river shadow wind landscape flame meadow cloud sun starlight water dream abyss echo stream star flower spring winter forest stone silence memory crystal cocoon galaxy smoke mist shore rain snow dawn dusk darkness sunlight moonlight bird crow tide bridge field pond lake eye tower furnace thread wave sand color sound wing gate harbor boat lantern lightning current mirror'.split(' '),
     enV:'is radiant|is calm|is silent|is embossed|falls|leaks|gleams|burns|dreams|rises|shines|sleeps|flows|descends|floats|shatters|trembles|shimmers|spreads|flickers|beats|sways|stands|waits|emerges|disappears|withdraws|rests'.split('|'),
-    jaP:['の','が','に','へ','から','と','で'],enP:['the','of','in','under','and','from','to','with','above']
+    jaP:['の','が','に','へ','から','と','で'],enP:['the','of','in','under','and','from','to','with','above','beyond','within','beneath','into','like'],
+    jaM:'青い|白い|赤い|黒い|遠い|暗い|おぼろな|透明な|銀色の|紫の|緑の|七色の|燃える'.split('|'),
+    enM:'white blue red black green silver violet pale distant silent dark transparent burning'.split(' '),
+    jaL:'果て|底|奥|向こう|なか|中|気配|輪郭|糸'.split('|'),enL:'edge depth end thread outline'.split(' ')
   };
   var poeticLibrary=null,poeticCache=null;
   function poeticVocabulary(poems){
@@ -225,11 +228,11 @@
   // still has to occur in the enabled poems. Missing inputs have neutral weights.
   var POETIC_GROUPS={
     ja:{
-      still:'沈んでいる|息づいている|眠る|夢みる|見つめる|時を待つ'.split('|'),
-      motion:'立ちあがる|こぼれる|溶けていく|流れる|ひろがる|浮かびあがる|回転する|過ぎ去っていく|消えていく'.split('|'),
-      rise:'立ちあがる|浮かびあがる|あらわれる|ひろがる'.split('|'),
-      fall:'こぼれる|沈んでいる|溶けていく|消えていく'.split('|'),
-      drift:'流れる|回転する|過ぎ去っていく|ひろがる'.split('|'),
+      still:'沈んでいる|息づいている|眠る|夢みる|見つめる|時を待つ|息をひそめる'.split('|'),
+      motion:'立ちあがる|こぼれる|溶けていく|流れる|ひろがる|浮かびあがる|回転する|過ぎ去っていく|消えていく|降る|浮かぶ|ひらく|揺れる|のびる|ふるえる'.split('|'),
+      rise:'立ちあがる|浮かびあがる|あらわれる|ひろがる|ひらく|のびる'.split('|'),
+      fall:'こぼれる|沈んでいる|溶けていく|消えていく|降る'.split('|'),
+      drift:'流れる|回転する|過ぎ去っていく|ひろがる|浮かぶ|揺れる|ふるえる'.split('|'),
       bright:'太陽|陽|光|空|草木|葉むら|庭|草原|水晶|山|山々|光の雪'.split('|'),
       dark:'夜|月|月光|星|星たち|銀河|影|沈黙|記憶|流星|星の網|井戸'.split('|'),
       mist:'海|水辺|雲|森|川|雪原|波|水平線|地平|石|繭'.split('|')
@@ -272,60 +275,141 @@
     if(g.mist.indexOf(n)>=0)w*=1+2.2*c.cloud;
     return w;
   }
+  // Curated readings and phonetic families: no external language model at runtime.
+  var JA_READINGS={山:'やま',山々:'やまやま',庭:'にわ',草木:'くさき',樹:'き',樹々:'きぎ',葉むら:'はむら',星:'ほし',星たち:'ほしたち',眼:'め',水辺:'みずべ',海:'うみ',雲:'くも',空:'そら',銀河:'ぎんが',陽:'ひ',橋:'はし',光:'ひかり',月:'つき',夜:'よる',草原:'そうげん',大地:'だいち',森:'もり',世界:'せかい',風景:'ふうけい',水平線:'すいへいせん',地平:'ちへい',川:'かわ',島:'しま',波:'なみ',火:'ひ',炎:'ほのお',太陽:'たいよう',記憶:'きおく',沈黙:'ちんもく',雪原:'せつげん',月光:'げっこう',流星:'りゅうせい',水晶:'すいしょう',繭:'まゆ',井戸:'いど',影:'かげ',木立:'こだち',石:'いし','光の雪':'ひかりのゆき','星の網':'ほしのあみ','銀の網':'ぎんのあみ','世界の果て':'せかいのはて','海の果て':'うみのはて','空の果て':'そらのはて','立ちあがる':'たちあがる','溶けていく':'とけていく','燃える':'もえる','流れる':'ながれる','浮かびあがる':'うかびあがる','沈んでいる':'しずんでいる','息づいている':'いきづいている','点滅する':'てんめつする','眠る':'ねむる','夢みる':'ゆめみる','見つめる':'みつめる','消えていく':'きえていく','時を待つ':'ときをまつ','回転する':'かいてんする','過ぎ去っていく':'すぎさっていく','降る':'ふる','浮かぶ':'うかぶ','息をひそめる':'いきをひそめる','揺れる':'ゆれる','青い':'あおい','白い':'しろい','赤い':'あかい','黒い':'くろい','遠い':'とおい','暗い':'くらい','透明な':'とうめいな','銀色の':'ぎんいろの','紫の':'むらさきの','緑の':'みどりの','七色の':'なないろの','果て':'はて','底':'そこ','奥':'おく','向こう':'むこう','中':'なか','気配':'けはい','輪郭':'りんかく','糸':'いと'};
+  var JA_KEYS=Object.keys(JA_READINGS).sort(function(a,b){return b.length-a.length;});
+  function jaReading(line){
+    var out='',i=0;
+    while(i<line.length){
+      var k=JA_KEYS.find(function(k){return line.slice(i,i+k.length)===k;});
+      if(k){out+=JA_READINGS[k];i+=k.length;}
+      else{var ch=line[i++];if(/[ぁ-ゖァ-ヺ]/.test(ch))out+=/[ァ-ヺ]/.test(ch)?String.fromCharCode(ch.charCodeAt(0)-96):ch;else if(/[一-龯]/.test(ch))out+='?';}
+    }
+    return out;
+  }
+  function moraCount(s){return Array.from(s.replace(/[ぁぃぅぇぉゃゅょゎ]/g,'')).length;}
+  function vowels(s){
+    var groups=['あかがさざただなはばぱまやらわぁゃ','いきぎしじちぢにひびぴみりぃ','うくぐすずつづぬふぶぷむゆるぅゅ','えけげせぜてでねへべぺめれぇ','おこごそぞとどのほぼぽもよろをぉょ'];
+    return Array.from(s.replace(/っ/g,'')).map(function(k){var i=groups.findIndex(function(g){return g.indexOf(k)>=0;});return i>=0?'aiueo'[i]:k==='ん'?'n':'?';}).join('');
+  }
+  var RHYME={};['light night white starlight moonlight sunlight bright','sea tree','sky eye','stone alone','flame name','rain vein','shore door','moon soon','snow flow glow','fire wire','sound ground','day gray','deep sleep','air there','still hill','dawn drawn','wing spring','tide side','stream dream','blue through','dark mark','mist kissed','gold cold','end bend','fall wall','star far'].forEach(function(g,i){g.split(' ').forEach(function(w){RHYME[w]=i;});});
+  function endWord(l){var a=l.toLowerCase().match(/[a-z]+/g);return a?a[a.length-1]:'';}
+  function rhyme(a,b,ja){
+    if(!a||!b)return 0;
+    if(ja){var x=vowels(jaReading(a)).replace(/^.*\?/,'').slice(-3),y=vowels(jaReading(b)).replace(/^.*\?/,'').slice(-3);return x.length>=2&&y.length>=2?(x.length===3&&x===y?1.9:x.slice(-2)===y.slice(-2)?1.1:0):0;}
+    var x=endWord(a),y=endWord(b);return x!==y&&RHYME[x]!==undefined&&RHYME[x]===RHYME[y]?2:0;
+  }
+  function syllables(w){w=w.toLowerCase().replace(/[^a-z]/g,'');if(!w)return 0;var a=w.replace(/(?:[^l]e|ed)$/,'').match(/[aeiouy]+/g);return Math.max(1,a?a.length:1);}
+  var IMAGE_DOMAINS={
+    ja:['山 山々 庭 草木 樹 樹々 葉むら 草原 大地 森 木立 石 島 繭','海 水辺 川 波 井戸','空 雲 水平線 地平 風景 世界 世界の果て 海の果て 空の果て','星 星たち 銀河 陽 光 月 夜 月光 流星 太陽 火 炎 水晶 光の雪 星の網 銀の網 雪原','眼 記憶 沈黙 影 橋'],
+    en:['mountain garden island tree land meadow flower forest stone cocoon field sand bird crow wing','sea river water stream shore tide pond lake wave current','sky horizon landscape world cloud wind rain snow mist smoke','light night fire flame moon sun starlight star galaxy crystal sunlight moonlight dawn dusk lightning color','shadow dream abyss echo silence memory darkness eye sound thread mirror gate bridge tower furnace harbor boat lantern spring winter']
+  };
+  var DOMAINS={ja:{},en:{}};Object.keys(IMAGE_DOMAINS).forEach(function(k){IMAGE_DOMAINS[k].forEach(function(g,i){g.split(' ').forEach(function(n){DOMAINS[k][n]=i;});});});
+  function domain(n,ja){var d=DOMAINS[ja?'ja':'en'][n];return d===undefined?4:d;}
+  function verbAffinity(v,n,ja){
+    var d=domain(n,ja);
+    if(ja){
+      if(/降る|こぼれる|流れる/.test(v))return d===1||d===3||/雲|影/.test(n)?1.8:d===0?0.06:0.22;
+      if(/浮かぶ|浮かびあがる/.test(v))return /島|影|月|雲|星|光|波|山/.test(n)?1.8:0.4;
+      if(/回転する|点滅する/.test(v))return d===3?1.5:0.13;
+      if(/見つめる|夢みる|息をひそめる|時を待つ/.test(v))return /眼|樹|森|山|夜|海|草木|木立/.test(n)?1.5:0.22;
+      if(/眠る|沈んでいる/.test(v))return d===0||d===3||d===4?1.4:0.65;
+      if(/のびる|ひらく/.test(v))return /影|光|空|草木|葉むら|樹|庭|波/.test(n)?1.5:0.3;
+      if(/溶けていく|消えていく/.test(v))return d===3||d===2||d===4?1.5:0.6;
+    }else{
+      if(/flows|leaks|falls|descends/.test(v))return d===1||d===3||/rain|snow|mist|shadow/.test(n)?1.7:0.12;
+      if(/dreams|sleeps|rests|waits/.test(v))return /bird|crow|tree|forest|garden|mountain|night|sea|stone/.test(n)?1.7:0.3;
+      if(/gleams|shines|flickers|shimmers/.test(v))return d===3||d===1?1.7:0.45;
+      if(/stands|sways/.test(v))return d===0||/tower|bridge|flame|shadow/.test(n)?1.5:0.25;
+    }
+    return 1;
+  }
   function poeticLastLine(seed,index,quoted,sourceLast,previous,env){
-    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line'),c=poeticClimate(env||ENV);
-    var anchor=quoted[quoted.length-1]||sourceLast||'',ja=/[ぁ-んァ-ヶ一-龯]/.test(anchor),en=/[A-Za-z]/.test(anchor)&&!ja;
-    if(!ja&&!en)return null;
-    var nouns=ja?lex.jaN:lex.enN,verbs=ja?lex.jaV:lex.enV,parts=ja?lex.jaP:lex.enP,g=POETIC_GROUPS[ja?'ja':'en'];
-    if(nouns.length<2)return null;
-    var context=quoted.join(' ').toLowerCase(),echo=nouns.filter(function(n){return ja?context.indexOf(n)>=0:new RegExp('(?:^|[^a-z])'+n+'(?:$|[^a-z])','i').test(context);});
+    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line-v2'),c=poeticClimate(env||ENV);
+    var anchor=quoted[quoted.length-1]||sourceLast||'',ja=/[ぁ-んァ-ヶ一-龯]/.test(anchor);
+    if(!ja&&!/[A-Za-z]/.test(anchor))return null;
+    var ns=ja?lex.jaN:lex.enN,vs=ja?lex.jaV:lex.enV,ps=ja?lex.jaP:lex.enP,g=POETIC_GROUPS[ja?'ja':'en'],ms=ja?lex.jaM:lex.enM,ls=ja?lex.jaL:lex.enL;
+    if(ns.length<2)return null;
+    var context=quoted.join(' ').toLowerCase(),prior=(previous||'').toLowerCase();
+    function inText(n,t){return ja?t.indexOf(n)>=0:new RegExp('(?:^|[^a-z])'+n+'(?:$|[^a-z])','i').test(t);}
+    function echo(n){return inText(n,context);}
+    var familiar=ns.filter(echo),fresh=ns.filter(function(n){return !echo(n);});
     var excluded=new Set(quoted.map(poeticNormalize));if(previous)excluded.add(poeticNormalize(previous));
-    function has(p){return parts.indexOf(p)>=0;}
-    function noun(pool){return weighted(r,pool,function(n){return poeticNounWeight(n,g,c);});}
-    var candidates=[],used=new Set();
-    for(var attempt=0;attempt<24;attempt++){
-      var a=noun(echo.length&&r()<0.22?echo:nouns),b=noun(nouns),v=verbs.length?weighted(r,verbs,function(x){return poeticVerbWeight(x,g,c);}):null;
+    var mode=weighted(r,['measured','resonant','open','rupture'],function(m){return {measured:ja?32:20,resonant:28,open:29,rupture:ja?11:23}[m];});
+    var target=ja?(c.pressure>0.45?pick(r,[5,7,7,12]):c.pressure< -0.45?pick(r,[12,12,17,7]):pick(r,[5,7,7,12,12,17])):pick(r,[3,4,5,6,8]);
+    var endings=quoted.slice(-3),candidates=[],seen=new Set(),soundCache={};
+    function has(p){return ps.indexOf(p)>=0;}
+    function noun(pool){return weighted(r,pool,function(n){return poeticNounWeight(n,g,c)*(inText(n,prior)?0.3:1);});}
+    function verb(n){return vs.length?weighted(r,vs,function(v){return poeticVerbWeight(v,g,c)*verbAffinity(v,n,ja)*(context.indexOf(v)>=0?0.05:1);}):null;}
+    function add(line,kind,a,b,v,form){
+      var key=poeticNormalize(line),len=ja?line.replace(/\s/g,'').length:line.trim().split(/\s+/).length;
+      if(!line||line.length>(ja?22:48)||lex.seen.has(key)||excluded.has(key)||seen.has(key))return;
+      if(v&&context.indexOf(v.toLowerCase())>=0)return;
+      if(a&&b&&(a===b||a.indexOf(b)>=0||b.indexOf(a)>=0||echo(a)&&echo(b)))return;
+      if(ja&&/(のの|がが|にに|へへ|果ての果て)/.test(line))return;
+      seen.add(key);
+      var reading=ja?jaReading(line):'',beats=ja?moraCount(reading):line.split(/\s+/).reduce(function(n,w){return n+syllables(w);},0);
+      var meter=ja&&reading.indexOf('?')>=0?0.3:Math.exp(-Math.pow((beats-target)/(ja?1.65:1.7),2)/2);
+      // The caesura can embody a real 5/7 interval rather than simply adding punctuation.
+      if(ja&&line.indexOf('　')>=0){var m=line.split('　').map(function(x){return moraCount(jaReading(x));});if(m.length===2&&((m[0]===5&&m[1]===7)||(m[0]===7&&m[1]===5)))meter=1.4;}
+      var length=0.06+Math.exp(-Math.pow((len-(ja?9-c.pressure*3.3:4.5-c.pressure*1.6))/(ja?3.0:1.7),2)/2);
+      var sound=endings.reduce(function(n,l){return Math.max(n,rhyme(line,l,ja));},0);
+      if(a&&b){var k=a+'|'+b;if(soundCache[k]===undefined)soundCache[k]=rhyme(a,b,ja);sound+=soundCache[k]*0.5;}
+      var visual=a&&b?(domain(a,ja)!==domain(b,ja)?1.5:0.75):0.95;
+      if(a&&b&&domain(a,ja)===4&&domain(b,ja)===4)visual*=0.3;
+      var contextWeight=a&&echo(a)||b&&echo(b)?1.16:1;
+      var link=c.wet===null?1:kind==='subject'?1.7-1.25*c.wet:kind==='belonging'?1.1-0.25*c.wet:kind==='parallel'?0.75+1.7*c.wet:0.65+2.6*c.wet;
+      var f=mode==='measured'?(0.15+2.6*meter):mode==='resonant'?(0.55+sound*2.3)*(0.7+0.6*meter):mode==='open'?(form==='open'||form==='cut'?2.6:0.38):(form==='cut'||form==='fragment'?2.1:form==='open'?1.1:0.72);
+      if(form==='plain')f*=0.32;
+      if(form==='image')f*=1.22;
+      if(!ja&&line.indexOf('—')>=0)f*=mode==='rupture'?0.9:0.35;
+      if(v)f*=verbAffinity(v,b||a,ja)*(c.wind===null?1.1:1.0+c.wind*0.8);
+      if(a&&inText(a,prior)||b&&inText(b,prior))f*=0.55;
+      candidates.push({line:line,weight:Math.max(0.001,length*visual*contextWeight*link*f)});
+    }
+    for(var i=0;i<32;i++){
+      var a=noun(familiar.length&&r()<0.30?familiar:ns),b=noun(fresh.length?fresh:ns);
       if(a===b||a.indexOf(b)>=0||b.indexOf(a)>=0)continue;
-      // Connection types: isolated/subject, belonging, parallel, spatial, emergence.
-      // Rain favors links and permeability, rather than simply lengthening the line.
-      function add(line,kind,verb,complexity){
-        var key=poeticNormalize(line),length=ja?Array.from(line).length:line.trim().split(/\s+/).length;
-        if(line.length>(ja?22:48)||lex.seen.has(key)||excluded.has(key)||used.has(key))return;
-        used.add(key);
-        var target=ja?10-c.pressure*4:5-c.pressure*2;
-        var sigma=ja?3.0:1.7;
-        var lengthWeight=0.025+Math.exp(-Math.pow((length-target)/sigma,2)/2);
-        var linkWeight=1;
-        if(c.wet!==null){
-          if(kind==='subject')linkWeight=1.8-1.35*c.wet;
-          else if(kind==='belonging')linkWeight=1.3-0.55*c.wet;
-          else if(kind==='parallel')linkWeight=0.7+2.3*c.wet;
-          else if(kind==='spatial'||kind==='emergence')linkWeight=0.65+3.0*c.wet;
-        }
-        var verbWeight=verb?1.65:0.8;
-        if(c.wind!==null)verbWeight=verb?1.5+c.wind:1.0-0.25*c.wind;
-        candidates.push({line:line,weight:lengthWeight*linkWeight*verbWeight/(1+0.05*complexity)});
-      }
+      var v=verb(b),va=verb(a),m=ms.length?pick(r,ms):null,l=ls.length?pick(r,ls):null;
       if(ja){
-        if(has('の'))add(a+'の'+b,'belonging',false,1);
-        if(v&&has('が'))add(a+'が'+v,'subject',true,1);
-        if(has('と'))add(a+'と'+b,'parallel',false,1);
-        if(v&&has('の')&&has('が'))add(a+'の'+b+'が'+v,'belonging',true,2);
-        if(v&&has('に')&&has('が'))add(a+'に'+b+'が'+v,'spatial',true,2);
-        if(v&&has('から')&&has('が')&&g.motion.indexOf(v)>=0)add(a+'から'+b+'が'+v,'emergence',true,2);
-        if(v&&has('で')&&has('が'))add(a+'で'+b+'が'+v,'spatial',true,2);
-      }else if(has('the')){
-        if(has('of'))add('the '+a+' of the '+b,'belonging',false,1);
-        if(has('in'))add('the '+a+' in the '+b,'spatial',false,1);
-        if(has('under'))add('the '+a+' under the '+b,'spatial',false,1);
-        if(has('above'))add('the '+a+' above the '+b,'spatial',false,1);
-        if(has('and'))add('the '+a+' and the '+b,'parallel',false,1);
-        if(v)add('the '+a+' '+v,'subject',true,1);
-        if(v&&has('in'))add('the '+a+' '+v+' in the '+b,'spatial',true,2);
-        if(v&&has('from')&&g.motion.indexOf(v)>=0)add('the '+a+' '+v+' from the '+b,'emergence',true,2);
+        var loc=l&&(/果て|奥|向こう|底|なか|中/.test(l))&&!/の/.test(a)&&a.indexOf(l)<0&&b.indexOf(l)<0;
+        if(has('の')){
+          if(m&&!/の/.test(a)&&!(/の/.test(b)&&m.slice(-1)==='の'))add(m+a+'の'+b,'belonging',a,b,null,'image');
+          if(loc&&has('に'))add(a+'の'+l+'に'+b,'spatial',a,b,null,'open');
+          if(loc&&has('に')&&v)add(a+'の'+l+'に'+v+b,'spatial',a,b,v,'image');
+          if(loc&&has('へ'))add(a+'の'+l+'へ　'+b,'spatial',a,b,null,'cut');
+          if(l&&/輪郭|糸|気配/.test(l)&&has('と'))add(a+'の'+l+'と'+b,'parallel',a,b,null,'fragment');
+          if(!/の/.test(a)&&!/の/.test(b))add(a+'の'+b,'belonging',a,b,null,'plain');
+        }
+        if(v&&has('に'))add(a+'に'+v+b,'spatial',a,b,v,'image');
+        if(v&&has('から')&&/こぼれる|流れる|浮かびあがる|立ちあがる|あらわれる|降る/.test(v))add(a+'から'+v+b,'emergence',a,b,v,'image');
+        if(m&&has('に'))add(m+a+'に'+b,'spatial',a,b,null,'open');
+        if(m)add(m+a+'　'+b,'parallel',a,b,null,'cut');
+        if(m&&has('と'))add(m+a+'と'+b,'parallel',a,b,null,'fragment');
+        if(v&&has('が')&&has('に'))add(a+'に'+b+'が'+v,'spatial',a,b,v,'image');
+        if(va&&has('が'))add(a+'が'+va,'subject',a,null,va,'plain');
+        if(m&&r()<0.4)add(m+b,'subject',b,null,null,'open');
+      }else{
+        if(m&&has('in'))add(m+' '+b+' in the '+a,'spatial',a,b,null,'image');
+        if(m&&has('under'))add(m+' '+b+' under the '+a,'spatial',a,b,null,'image');
+        if(m&&has('of'))add('the '+a+' of '+m+' '+b,'belonging',a,b,null,'image');
+        if(l&&has('of')&&has('in'))add('the '+l+' of '+a+' in the '+b,'spatial',a,b,null,'open');
+        if(has('beyond'))add(b+' beyond the '+a,'spatial',a,b,null,'open');
+        if(has('within'))add(b+' within the '+a,'spatial',a,b,null,'open');
+        if(has('into')&&v&&/falls|flows|leaks|descends|floats/.test(v))add(b+' '+v+' into the '+a,'emergence',a,b,v,'image');
+        if(has('in')&&v)add('in the '+a+', '+b+' '+v,'spatial',a,b,v,'image');
+        if(va&&has('the'))add('the '+a+' '+va,'subject',a,null,va,'plain');
+        if(m&&r()<0.4)add(m+' '+b,'subject',b,null,null,'open');
+        if(m)add(a+' — '+m+' '+b,'parallel',a,b,null,'cut');
+        if(has('in'))add(a+' in the '+b,'spatial',a,b,null,'open');
+        if(has('of'))add('the '+a+' of the '+b,'belonging',a,b,null,'plain');
+        if(m&&has('and'))add(m+' '+a+' and '+b,'parallel',a,b,null,'fragment');
       }
     }
-    return candidates.length?weighted(r,candidates,function(x){return x.weight;}).line:null;
+    if(!candidates.length)return null;
+    candidates.sort(function(a,b){return b.weight-a.weight;});
+    var top=candidates.slice(0,Math.max(14,Math.ceil(candidates.length*0.22)));
+    return weighted(r,top,function(x){return Math.pow(x.weight,1.7);}).line;
   }
 
   /* ------------------------------------------------------------ Composer helpers */
