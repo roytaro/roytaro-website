@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.4.3. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.4.4. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.4.3';
+  var ALGORITHM_VERSION = '0.4.4';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -180,42 +180,111 @@
     return poeticCache;
   }
   function poeticNormalize(l){return l.trim().toLowerCase().replace(/[\s\u3000、。,.!?！？「」『』]/g,'');}
-  function poeticLastLine(seed,index,quoted,sourceLast,previous){
-    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line');
+  // The environment supplies tendencies, never vocabulary. Every lexical component
+  // still has to occur in the enabled poems. Missing inputs have neutral weights.
+  var POETIC_GROUPS={
+    ja:{
+      still:'沈んでいる|息づいている|眠る|夢みる|見つめる|時を待つ'.split('|'),
+      motion:'立ちあがる|こぼれる|溶けていく|流れる|ひろがる|浮かびあがる|回転する|過ぎ去っていく|消えていく'.split('|'),
+      rise:'立ちあがる|浮かびあがる|あらわれる|ひろがる'.split('|'),
+      fall:'こぼれる|沈んでいる|溶けていく|消えていく'.split('|'),
+      drift:'流れる|回転する|過ぎ去っていく|ひろがる'.split('|'),
+      bright:'太陽|陽|光|空|草木|葉むら|庭|草原|水晶|山|山々|光の雪'.split('|'),
+      dark:'夜|月|月光|星|星たち|銀河|影|沈黙|記憶|流星|星の網|井戸'.split('|'),
+      mist:'海|水辺|雲|森|川|雪原|波|水平線|地平|石|繭'.split('|')
+    },
+    en:{
+      still:['is calm','is silent','is embossed','dreams'],
+      motion:['falls','leaks','burns','rises','gleams'],
+      rise:['rises','gleams'],fall:['falls','leaks'],drift:['leaks','gleams','burns'],
+      bright:'sun light sky garden meadow flower mountain spring flame'.split(' '),
+      dark:'night moon star starlight shadow dream abyss echo'.split(' '),
+      mist:'sea water cloud stream river horizon wind winter'.split(' ')
+    }
+  };
+  function poeticClimate(env){
+    env=env||{};
+    var wind=env.wind,pressure=env.pressure,rain=env.rain,h=env.hirono;
+    var a=wind?wind.direction*Math.PI/180:0;
+    return {wind:wind?clamp(wind.speed/12,0,1):null,
+      north:wind?Math.cos(a):0,eastWest:wind?Math.abs(Math.sin(a)):0,
+      pressure:pressure?clamp((pressure.value-790)/30,-1,1):0,
+      wet:rain?clamp(Math.log(1+rain.value)/Math.log(5),0,1):null,
+      phase:h?hironoPhase(h):null,cloud:h?clamp(h.cloud/100,0,1):0};
+  }
+  function poeticVerbWeight(v,g,c){
+    if(c.wind===null)return 1;
+    var w=1;
+    if(g.still.indexOf(v)>=0)w*=1+3.2*(1-c.wind);
+    if(g.motion.indexOf(v)>=0)w*=0.65+4.0*c.wind;
+    // In the artwork's convention, north wind draws downward; south wind lifts.
+    if(g.fall.indexOf(v)>=0)w*=1+2.0*Math.max(0,c.north)*c.wind;
+    if(g.rise.indexOf(v)>=0)w*=1+2.0*Math.max(0,-c.north)*c.wind;
+    if(g.drift.indexOf(v)>=0)w*=1+2.0*c.eastWest*c.wind;
+    return w;
+  }
+  function poeticNounWeight(n,g,c){
+    if(!c.phase)return 1;
+    var w=1,night=c.phase==='night',twilight=c.phase==='dawn'||c.phase==='dusk';
+    if(g.bright.indexOf(n)>=0)w*=night?0.65:1+2.5*(1-c.cloud)*(twilight?0.65:1);
+    if(g.dark.indexOf(n)>=0)w*=night?4:twilight?2:0.8;
+    if(g.mist.indexOf(n)>=0)w*=1+2.2*c.cloud;
+    return w;
+  }
+  function poeticLastLine(seed,index,quoted,sourceLast,previous,env){
+    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line'),c=poeticClimate(env||ENV);
     var anchor=quoted[quoted.length-1]||sourceLast||'',ja=/[ぁ-んァ-ヶ一-龯]/.test(anchor),en=/[A-Za-z]/.test(anchor)&&!ja;
     if(!ja&&!en)return null;
-    var nouns=ja?lex.jaN:lex.enN,verbs=ja?lex.jaV:lex.enV,parts=ja?lex.jaP:lex.enP;
+    var nouns=ja?lex.jaN:lex.enN,verbs=ja?lex.jaV:lex.enV,parts=ja?lex.jaP:lex.enP,g=POETIC_GROUPS[ja?'ja':'en'];
     if(nouns.length<2)return null;
-    // Occasionally echo a noun already present in a quoted line; otherwise use a different part of the corpus.
     var context=quoted.join(' ').toLowerCase(),echo=nouns.filter(function(n){return ja?context.indexOf(n)>=0:new RegExp('(?:^|[^a-z])'+n+'(?:$|[^a-z])','i').test(context);});
+    var excluded=new Set(quoted.map(poeticNormalize));if(previous)excluded.add(poeticNormalize(previous));
     function has(p){return parts.indexOf(p)>=0;}
-    function noun(pool){return pick(r,pool);}
-    for(var attempt=0;attempt<48;attempt++){
-      var a=noun(echo.length&&r()<0.22?echo:nouns),b=noun(nouns),v=verbs.length?pick(r,verbs):null;
+    function noun(pool){return weighted(r,pool,function(n){return poeticNounWeight(n,g,c);});}
+    var candidates=[],used=new Set();
+    for(var attempt=0;attempt<24;attempt++){
+      var a=noun(echo.length&&r()<0.22?echo:nouns),b=noun(nouns),v=verbs.length?weighted(r,verbs,function(x){return poeticVerbWeight(x,g,c);}):null;
       if(a===b||a.indexOf(b)>=0||b.indexOf(a)>=0)continue;
-      var options=[];
-      if(ja){
-        if(has('の'))options.push(a+'の'+b);
-        if(v&&has('が'))options.push(a+'が'+v);
-        if(v&&has('から'))options.push(a+'から'+v);
-        if(v&&has('に'))options.push(a+'に'+v);
-        if(has('と')&&has('の'))options.push(a+'と'+b);
-        if(v&&has('の')&&has('が'))options.push(a+'の'+b+'が'+v);
-        if(v&&has('に')&&has('が'))options.push(a+'に'+b+'が'+v);
-      }else if(has('the')){
-        if(has('of'))options.push('the '+a+' of the '+b);
-        if(has('in'))options.push('the '+a+' in the '+b);
-        if(has('under'))options.push('the '+a+' under the '+b);
-        if(has('above'))options.push('the '+a+' above the '+b);
-        if(v)options.push('the '+a+' '+v);
-        if(v&&has('in'))options.push('the '+a+' '+v+' in the '+b);
+      // Connection types: isolated/subject, belonging, parallel, spatial, emergence.
+      // Rain favors links and permeability, rather than simply lengthening the line.
+      function add(line,kind,verb,complexity){
+        var key=poeticNormalize(line),length=ja?Array.from(line).length:line.trim().split(/\s+/).length;
+        if(line.length>(ja?22:48)||lex.seen.has(key)||excluded.has(key)||used.has(key))return;
+        used.add(key);
+        var target=ja?10-c.pressure*4:5-c.pressure*2;
+        var sigma=ja?3.0:1.7;
+        var lengthWeight=0.025+Math.exp(-Math.pow((length-target)/sigma,2)/2);
+        var linkWeight=1;
+        if(c.wet!==null){
+          if(kind==='subject')linkWeight=1.8-1.35*c.wet;
+          else if(kind==='belonging')linkWeight=1.3-0.55*c.wet;
+          else if(kind==='parallel')linkWeight=0.7+2.3*c.wet;
+          else if(kind==='spatial'||kind==='emergence')linkWeight=0.65+3.0*c.wet;
+        }
+        var verbWeight=verb?1.65:0.8;
+        if(c.wind!==null)verbWeight=verb?1.5+c.wind:1.0-0.25*c.wind;
+        candidates.push({line:line,weight:lengthWeight*linkWeight*verbWeight/(1+0.05*complexity)});
       }
-      if(!options.length)break;
-      var line=pick(r,options),normalized=poeticNormalize(line);
-      if(line.length>(ja?22:48)||lex.seen.has(normalized)||quoted.some(function(q){return poeticNormalize(q)===normalized;})||(previous&&poeticNormalize(previous)===normalized))continue;
-      return line;
+      if(ja){
+        if(has('の'))add(a+'の'+b,'belonging',false,1);
+        if(v&&has('が'))add(a+'が'+v,'subject',true,1);
+        if(has('と'))add(a+'と'+b,'parallel',false,1);
+        if(v&&has('の')&&has('が'))add(a+'の'+b+'が'+v,'belonging',true,2);
+        if(v&&has('に')&&has('が'))add(a+'に'+b+'が'+v,'spatial',true,2);
+        if(v&&has('から')&&has('が')&&g.motion.indexOf(v)>=0)add(a+'から'+b+'が'+v,'emergence',true,2);
+        if(v&&has('で')&&has('が'))add(a+'で'+b+'が'+v,'spatial',true,2);
+      }else if(has('the')){
+        if(has('of'))add('the '+a+' of the '+b,'belonging',false,1);
+        if(has('in'))add('the '+a+' in the '+b,'spatial',false,1);
+        if(has('under'))add('the '+a+' under the '+b,'spatial',false,1);
+        if(has('above'))add('the '+a+' above the '+b,'spatial',false,1);
+        if(has('and'))add('the '+a+' and the '+b,'parallel',false,1);
+        if(v)add('the '+a+' '+v,'subject',true,1);
+        if(v&&has('in'))add('the '+a+' '+v+' in the '+b,'spatial',true,2);
+        if(v&&has('from')&&g.motion.indexOf(v)>=0)add('the '+a+' '+v+' from the '+b,'emergence',true,2);
+      }
     }
-    return null;
+    return candidates.length?weighted(r,candidates,function(x){return x.weight;}).line:null;
   }
 
   /* ------------------------------------------------------------ Composer helpers */
@@ -451,7 +520,7 @@
     if (st.length <= 6) lines = st.slice();
     else { var n = 2 + Math.floor(r() * 4), start = Math.floor(r() * (st.length - n + 1)); lines = st.slice(start, start + n); }
     var quoted=lines.length>1?lines.slice(0,-1):lines.slice(),sourceLast=lines[lines.length-1];
-    var finalLine=poeticLastLine(seed,index,quoted,sourceLast,prev&&prev.poem.generatedLine);
+    var finalLine=poeticLastLine(seed,index,quoted,sourceLast,prev&&prev.poem.generatedLine,ENV);
     if(finalLine)lines=quoted.concat([finalLine]);
     var chars = lines.join('').length;
     s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')), generatedLine:finalLine, quotedLines:finalLine?quoted:lines.slice() };
@@ -906,7 +975,7 @@
     canvas.setAttribute('aria-label', t.describe(s));
     var poemEl = document.getElementById('w-poem-text');
     poemEl.textContent = s.poem.lines.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated);
-    if(s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙から自動生成）':'(Final line: recomposed from the artist’s vocabulary)');
+    if(s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the artist’s vocabulary and environmental conditions)');
     var titles = s.elements.map(function (e) {
       var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : (LANG === 'ja' ? e.asset.source_label_ja : e.asset.source_label_en) || e.asset.source_work_id;
     }).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -921,6 +990,7 @@
     if(inv||rot)rows.push([ja?'素材の変容':'Material variation',(ja?'色彩反転 ':'Inverted ')+inv+' · '+(ja?'回転 ':'Rotated ')+rot]);
     var h=ENV.hirono, hp=hironoPalette(h);
     var phaseNames={dawn:'朝',day:'日中',dusk:'夕暮れ',night:'夜'},weatherNames={clear:'晴天',broken:'晴れ・雲',overcast:'曇天・霧',rain:'雨・雷雨',snow:'雪'};
+    if(s.poem.generatedLine)rows.push([ja?'詩の環境法則':'Poetic climate',ja?'神津島：動詞／八方池：長さ／竹富島：結合／広野町：名詞':'Kozushima: verbs / Happo: length / Taketomi: connections / Hirono: nouns']);
     rows.push([ja?'背景色彩':'Color field',ja?phaseNames[hp.phase]+' / '+weatherNames[hp.weather]:(hp.phase+' / '+hp.weather)]);
     rows.push([ja?'背景｜福島県広野町':'Background | Hirono, Fukushima',h?(h.temperature+' °C · '+(ja?'雲量 ':'Cloud ')+h.cloud+'% · '+(ja?'降水 ':'Precip. ')+h.precipitation+' mm · '+h.wind+' m/s / '+h.time+' JST'):(ja?'未取得・仮の色面':'Unavailable — fallback palette')]);
     var dl = document.getElementById('w-info-list'); dl.textContent = '';
@@ -930,7 +1000,12 @@
   }
   function present(i, forceCut) {
     cancelAnimationFrame(anim); clearTimeout(holdTimer);
-    if(hironoPending&&i!==index){ENV.hirono=hironoPending;hironoPending=null;}
+    if(hironoPending&&i!==index){
+      var oldHirono=ENV.hirono;ENV.hirono=hironoPending;hironoPending=null;
+      // Replay the deterministic sequence with the new snapshot, so copied links reproduce it.
+      // The previous on-screen frame is still retained for the visual transition.
+      if(JSON.stringify(oldHirono)!==JSON.stringify(ENV.hirono))states=[];
+    }
     refreshHirono();
     var s = stateAt(i), from = document.createElement('canvas');
     from.width = canvas.width; from.height = canvas.height; from.getContext('2d').drawImage(canvas, 0, 0);
@@ -1056,7 +1131,7 @@
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
-    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine,
+    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
