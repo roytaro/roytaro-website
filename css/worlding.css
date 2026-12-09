@@ -128,3 +128,40 @@ body.w-pale .w-signature {
 @media (max-width: 760px) {
   .w-info, .w-law { bottom: calc(max(1rem, env(safe-area-inset-bottom, 0px)) + 7rem); }
 }
+
+/* Keep the English toolbar in a single row, with quiet translucent controls. */
+.w-footer .w-controls button, .w-footer .w-controls a {
+  opacity: .60;
+  transition: opacity .2s ease;
+}
+.w-footer .w-controls button:hover, .w-footer .w-controls a:hover,
+.w-footer .w-controls button:focus-visible, .w-footer .w-controls a:focus-visible {
+  opacity: 1;
+}
+html[lang="en"] .w-footer .w-controls {
+  flex-wrap: nowrap;
+  gap: clamp(3px, 1vw, 6px);
+}
+html[lang="en"] .w-footer .w-controls button,
+html[lang="en"] .w-footer .w-controls a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  html[lang="en"] .w-footer .w-controls button,
+  html[lang="en"] .w-footer .w-controls a {
+    font-size: clamp(10px, 3vw, 12px);
+    padding: .4rem clamp(4px, 1.4vw, 8px);
+  }
+  html[lang="en"] .w-info, html[lang="en"] .w-law {
+    bottom: calc(max(1rem, env(safe-area-inset-bottom, 0px)) + 4.4rem);
+  }
+}
+@media (max-width: 350px) {
+  html[lang="en"] .w-footer .w-controls { gap: 3px; }
+  html[lang="en"] .w-footer .w-controls button,
+  html[lang="en"] .w-footer .w-controls a { font-size: 10px; padding-inline: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-footer .w-controls button, .w-footer .w-controls a { transition: none; }
+}
