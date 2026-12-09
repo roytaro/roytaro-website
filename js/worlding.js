@@ -23,7 +23,7 @@
 
   /* ------------------------------------------------------------ Interface text */
   var UI = {
-    en: { skip: 'Skip to content', langSwitch: 'JP', enter: 'Enter', back: 'Return to the archive', newState: 'New state',
+    en: { skip: 'Skip to content', langSwitch: 'JP', enter: 'Enter', back: 'Return to the archive', newState: 'New',
       pause: 'Pause', resume: 'Resume', play: 'Play', fullscreen: 'Full screen', exitFull: 'Exit full screen', info: 'Info', exit: 'Exit', closeLaw: 'Close',
       copy: 'Copy link to this state', copied: 'Copied.', loading: 'Gathering materials…',
       failed: 'The visual materials could not be loaded. The poems and light remain.',
