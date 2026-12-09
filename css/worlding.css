@@ -69,3 +69,25 @@ body.w-running .w-top { z-index: 60; }
 body.w-pale .w-top { color: #20211F; }
 body.w-pale .w-name { color: #4d524e; }
 body.w-pale .w-controls button, body.w-pale .w-controls a { color: #20211F; background: rgba(236,232,220,.7); border-color: rgba(32,33,31,.25); }
+
+/* Optional interpretive layer, separate from live generation data. */
+.w-law[hidden] { display: none; }
+.w-law { position: absolute; z-index: 2; right: clamp(1rem, 3vw, 2.5rem); bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.5rem);
+  width: min(38rem, calc(100vw - 2rem)); max-height: 70vh; max-height: min(70dvh, calc(100dvh - 9rem));
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: rgba(20,27,41,.98);
+  color: var(--w-text); border: 1px solid var(--w-line); padding: clamp(1.25rem, 3vw, 2rem); font-size: .9375rem; line-height: 1.75; }
+.w-law-copy h2 { font-size: 1.25rem; font-weight: 400; margin: 0 0 1.25rem; padding-right: 4rem; }
+.w-law-copy h3 { font-size: .9375rem; font-weight: 400; margin: 1.3rem 0 .35rem; color: var(--w-text); }
+.w-law-copy p { margin: 0 0 1rem; }
+.w-law-copy p:last-child { margin-bottom: 0; }
+.w-law-copy[lang="ja"] { line-height: 1.95; }
+html[lang="en"] .w-law-copy[lang="ja"], html[lang="ja"] .w-law-copy[lang="en"] { display: none; }
+.w-law-close { float: right; position: sticky; top: 0; font: inherit; font-size: .8125rem; color: var(--w-text); background: #141B29;
+  border: 1px solid var(--w-line); padding: .35rem .65rem; cursor: pointer; z-index: 1; min-height: 36px; }
+.w-law-close:hover { border-color: var(--w-text); }
+@media (max-width: 760px) {
+  .w-law { left: 1rem; right: 1rem; width: auto; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 5.5rem); max-height: min(70vh, calc(100vh - 11rem)); max-height: min(70dvh, calc(100dvh - 11rem)); }
+}
+@media (max-height: 420px) {
+  .w-law { max-height: calc(100vh - 6rem); max-height: calc(100dvh - 6rem); }
+}
