@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.6.1. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.6.2. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.6.1';
+  var ALGORITHM_VERSION = '0.6.2';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -981,9 +981,15 @@
     var base = s.mode === 'dense' ? 5 : (s.mode === 'sparse' ? 3 : 0);
     var count = s.mode === 'silence' ? (r() < 0.5 ? 1 : 0) : clamp(base + (r() < 0.5 ? 1 : 0) - Math.floor(lines.length / 3) - (chars > 60 ? 1 : 0), 1, 6);
 
+    // A wide support can hold more distinct material, not necessarily
+    // horizontal movement. Orientation never changes the direction of forces.
+    var wide=clamp((W-1)/.60,0,1),wideR=rngFor(seed,index,'wide-support-density');
+    var extra=wide>0?Math.floor(wide*(s.mode==='dense'?3:1.5)+wideR()):0;
     if(s.scene.primary==='absence')count=/^(painting|drawing)$/.test(s.scene.absence)?1:0;
-    else if(s.scene.primary!=='none')count=1+(r()<.28?1:0);
-    else count=Math.min(count,s.scene.structure==='large-field'?2:4);
+    else if(s.scene.primary!=='none')count=1+(r()<.28?1:0)+(s.mode!=='silence'&&wideR()<wide*.70?1:0);
+    else if(s.mode==='silence')count=Math.min(count,1);
+    else if(s.scene.structure==='large-field')count=Math.min(count+Math.floor(wide+wideR()),wide>=.5?3:2);
+    else count=Math.min(count+extra,4+Math.ceil(wide*4));
 
     // Rule 4 — light ↔ colour: fragments are chosen by the relation between their palette and the light.
     function affinity(a) {
@@ -1021,7 +1027,8 @@
     for (var c = elements.length; c < count; c++) {
       // Rule 5 — void ↔ emergence: the less free space, the less likely another form appears.
       var fr = freeRatio(rects, W);
-      if (c > 0 && r() > fr * 1.35) break;
+      var emergence=fr*(1.35+wide*(s.scene.primary==='none'&&s.mode==='dense'?.53:.25));
+      if(c>0&&(wide>0&&fr<.29||r()>emergence))break;
       var cand = LIB.assets.filter(function (a) { return !used[a.id]; });
       if(c===0&&s.scene.primary!=='none'){
         var required=s.scene.primary==='fragmentation'||s.scene.absence==='painting'?'painting-fragment':'drawing';
@@ -1036,6 +1043,8 @@
       // Secondary forms can echo a golden interval in scale.
       if(c>0 && field.mode!=='rupture' && r()<0.55) hgt*=G;
       var wid = hgt * ar; if (wid > W * G) { wid = W * G; hgt = wid / ar; }
+      // Additional forms act as subordinate material, not new effects.
+      if(wide>0&&c>=4){var subordinate=1-wide*range(wideR,.12,.29);wid*=subordinate;hgt*=subordinate;}
       if(c===0&&s.scene.structure==='large-field'&&s.scene.primary==='none'){var boost=Math.min(1.8,W*.84/wid,.72/hgt);wid*=boost;hgt*=boost;}
       if(s.scene.primary==='absence'){wid*=.58;hgt*=.58;}
       var geometry=null;
@@ -1056,6 +1065,7 @@
       var el = { asset: a, x: best.x, y: best.y, w: wid, h: hgt, opacity: range(r, a.opacity_range[0], a.opacity_range[1]),
         feather: r() < 0.5 ? 0 : range(r, 0.03, 0.08), z: r() };
       if(geometry)Object.assign(el,geometry);
+      if(wide>0&&c>=4)el.opacity*=1-wide*range(wideR,.08,.24);
       elements.push(el); rects.push(el);
     }
     sceneRecall(s,elements,field);rects=elements.slice();
