@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.4.4. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.4.5. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.4.4';
+  var ALGORITHM_VERSION = '0.4.5';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -29,7 +29,7 @@
       failed: 'The visual materials could not be loaded. The poems and light remain.',
       nocanvas: 'This browser cannot draw Worlding. The paintings and poems can be seen in Works and Poetry.',
       intro1: "A self-generating project. Fragments of Roy Taro's paintings and drawings and lines from his poems meet anew under shifting light, so a different image appears with every visit.",
-      intro2: "Every image comes from an existing painting or drawing. The poem begins with the artist's own lines; its final line is recomposed by a program from words in the artist's poems.",
+      intro2: "Every image comes from an existing painting or drawing. In English, poems draw on the artist's original English lines and AI-assisted translations of his Japanese poems. The final line is recomposed from this vocabulary and environmental conditions.",
       intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
       note: "Composition depends on the window's proportions; the same seed, state and environmental snapshot reproduce the same arrangement at the same proportions.",
       seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
@@ -99,11 +99,11 @@
   var LIB = { assets: [], lights: [], poems: [], works: {}, images: {}, assetSet: '', loadedImages: 0 };
   function getJSON(path) { return fetch(ROOT + path, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(path); return r.json(); }); }
   function loadLibrary(onProgress) {
-    return Promise.all([getJSON('data/worlding-assets.json'), getJSON('data/poems.json'), getJSON('data/works.json').catch(function () { return { works: [] }; })])
+    return Promise.all([getJSON('data/worlding-assets.json'), getJSON('data/poems.json'), getJSON('data/works.json').catch(function () { return { works: [] }; }), LANG==='en'?getJSON('data/worlding-poems-en.json').catch(function(){return {translations:[]};}):Promise.resolve({translations:[]})])
       .then(function (res) {
         LIB.assets = res[0].assets.filter(function (a) { return a.asset_type === 'painting-fragment' || a.asset_type === 'drawing'; });
         LIB.lights = res[0].light_sources; LIB.assetSet = res[0].asset_set_version;
-        LIB.poems = res[1].poems.filter(function (p) { return p.worlding_enabled && p.text && p.text.trim(); }).map(preparePoem);
+        LIB.poems = prepareCorpus(res[1].poems,res[3].translations,LANG);
         res[2].works.forEach(function (w) { LIB.works[w.id] = w; });
         return Promise.all(LIB.assets.map(function (a) {
           return new Promise(function (resolve) {
@@ -151,10 +151,49 @@
   // Quoted lines are kept intact. Only the final line may be recomposed from attested author vocabulary.
   function preparePoem(p) {
     var stanzas = p.text.split(/\n\s*\n/).map(function (s) { return s.split('\n').filter(function (l) { return l.trim(); }); }).filter(function (s) { return s.length; });
-    return { id: p.id, date: p.date, stanzas: stanzas, source: p.source_url, project: p.project };
+    return { id: p.id, date: p.date, stanzas: stanzas, source: p.source_url, project: p.project, sourceKind:p.source_kind||'original' };
   }
   function isJa(s) { return /[぀-ヿ一-鿿]/.test(s) && !/[A-Za-z]{3,}/.test(s); }
 
+
+  // Use actual English lines, not a poem-level language label. A bilingual stanza
+  // is split at non-English lines rather than mixing the two languages.
+  function isEnglishLine(l){return /[A-Za-z]/.test(l)&&!/[\u3040-\u30ff\u31f0-\u31ff\u3400-\u9fff\uf900-\ufaff\uff66-\uff9f\u3005\u3006\u3007]/.test(l);}
+  function englishStanzas(stanzas){
+    var out=[];
+    stanzas.forEach(function(st){
+      var run=[];
+      st.forEach(function(l){if(isEnglishLine(l))run.push(l);else if(run.length){out.push(run);run=[];}});
+      if(run.length)out.push(run);
+    });
+    return out;
+  }
+  function prepareCorpus(poems,translations,lang){
+    var approved=poems.filter(function(p){return p.worlding_enabled&&p.text&&p.text.trim();});
+    if(lang!=='en')return approved.map(preparePoem);
+    var out=[],byId=Object.create(null);
+    approved.forEach(function(p){
+      byId[p.id]=p;
+      var entry=preparePoem(p);entry.stanzas=englishStanzas(entry.stanzas);
+      if(entry.stanzas.length)out.push(entry);
+    });
+    (Array.isArray(translations)?translations:[]).forEach(function(tr){
+      var original=byId[tr.source_id];
+      if(!original||original.language!=='ja'||tr.language!=='en'||typeof tr.text!=='string')return;
+      var entry=preparePoem(Object.assign({},original,{text:tr.text,source_kind:'ai_translation'}));
+      entry.stanzas=englishStanzas(entry.stanzas);
+      if(entry.stanzas.length)out.push(entry);
+    });
+    return out;
+  }
+  function selectPoem(r,poems,lang){
+    if(lang!=='en')return pick(r,poems);
+    var original=poems.filter(function(p){return p.sourceKind!=='ai_translation';});
+    var translated=poems.filter(function(p){return p.sourceKind==='ai_translation';});
+    if(!translated.length)return pick(r,original);
+    if(!original.length)return pick(r,translated);
+    return pick(r,r()<0.65?original:translated);
+  }
 
   /* ------------------------------------------------------------ Poetic recomposition */
   // Curated candidate vocabulary, admitted only if attested in the enabled poems.
@@ -162,8 +201,8 @@
   var POETIC_CANDIDATES={
     jaN:'山|山々|庭|草木|樹|樹々|葉むら|星|星たち|眼|水辺|海|雲|空|銀河|陽|橋|光|月|夜|草原|大地|森|世界|風景|水平線|地平|川|島|波|火|炎|太陽|記憶|沈黙|雪原|月光|流星|水晶|繭|井戸|影|木立|石|光の雪|星の網|銀の網|世界の果て|海の果て|空の果て'.split('|'),
     jaV:'立ちあがる|こぼれる|かがやく|溶けていく|燃える|流れる|ひろがる|浮かびあがる|沈んでいる|息づいている|点滅する|眠る|夢みる|見つめる|消えていく|あらわれる|時を待つ|回転する|過ぎ去っていく'.split('|'),
-    enN:'mountain garden sea sky light night fire world island tree horizon moon land river shadow wind landscape flame meadow cloud sun starlight water dream abyss echo stream star flower spring winter'.split(' '),
-    enV:'is radiant|is calm|is silent|is embossed|falls|leaks|gleams|burns|dreams|rises'.split('|'),
+    enN:'mountain garden sea sky light night fire world island tree horizon moon land river shadow wind landscape flame meadow cloud sun starlight water dream abyss echo stream star flower spring winter forest stone silence memory crystal cocoon galaxy smoke mist shore rain snow dawn dusk darkness sunlight moonlight bird crow tide bridge field pond lake eye tower furnace thread wave sand color sound wing gate harbor boat lantern lightning current mirror'.split(' '),
+    enV:'is radiant|is calm|is silent|is embossed|falls|leaks|gleams|burns|dreams|rises|shines|sleeps|flows|descends|floats|shatters|trembles|shimmers|spreads|flickers|beats|sways|stands|waits|emerges|disappears|withdraws|rests'.split('|'),
     jaP:['の','が','に','へ','から','と','で'],enP:['the','of','in','under','and','from','to','with','above']
   };
   var poeticLibrary=null,poeticCache=null;
@@ -194,12 +233,12 @@
       mist:'海|水辺|雲|森|川|雪原|波|水平線|地平|石|繭'.split('|')
     },
     en:{
-      still:['is calm','is silent','is embossed','dreams'],
-      motion:['falls','leaks','burns','rises','gleams'],
-      rise:['rises','gleams'],fall:['falls','leaks'],drift:['leaks','gleams','burns'],
-      bright:'sun light sky garden meadow flower mountain spring flame'.split(' '),
-      dark:'night moon star starlight shadow dream abyss echo'.split(' '),
-      mist:'sea water cloud stream river horizon wind winter'.split(' ')
+      still:['is calm','is silent','is embossed','dreams','sleeps','stands','waits','rests'],
+      motion:['falls','leaks','burns','rises','gleams','flows','descends','floats','shatters','trembles','spreads','flickers','beats','sways','emerges','disappears','withdraws'],
+      rise:['rises','gleams','emerges','floats'],fall:['falls','leaks','descends','shatters','disappears'],drift:['leaks','gleams','burns','flows','floats','sways','spreads','withdraws'],
+      bright:'sun light sky garden meadow flower mountain spring flame crystal sunlight dawn color lightning'.split(' '),
+      dark:'night moon star starlight shadow dream abyss echo silence memory darkness moonlight galaxy dusk cocoon'.split(' '),
+      mist:'sea water cloud stream river horizon wind winter forest rain snow mist smoke shore tide pond lake current wave'.split(' ')
     }
   };
   function poeticClimate(env){
@@ -516,14 +555,14 @@
     // Poem selection (line / stanza / whole short poem). Avoid repeating the previous poem.
     var poems = LIB.poems.filter(function (p) { return !prev || p.id !== prev.poem.id; });
     if(!poems.length)poems=LIB.poems;
-    var P = pick(r, poems), st = pick(r, P.stanzas), lines;
+    var P = selectPoem(r,poems,LANG), st = pick(r, P.stanzas), lines;
     if (st.length <= 6) lines = st.slice();
     else { var n = 2 + Math.floor(r() * 4), start = Math.floor(r() * (st.length - n + 1)); lines = st.slice(start, start + n); }
     var quoted=lines.length>1?lines.slice(0,-1):lines.slice(),sourceLast=lines[lines.length-1];
     var finalLine=poeticLastLine(seed,index,quoted,sourceLast,prev&&prev.poem.generatedLine,ENV);
     if(finalLine)lines=quoted.concat([finalLine]);
     var chars = lines.join('').length;
-    s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')), generatedLine:finalLine, quotedLines:finalLine?quoted:lines.slice() };
+    s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')), generatedLine:finalLine, quotedLines:finalLine?quoted:lines.slice(), sourceKind:P.sourceKind||'original' };
     s.poem.vertical = s.poem.ja && lines.length <= 6 && Math.max.apply(null, lines.map(function (l) { return l.length; })) <= 16 && r() < 0.55;
 
     // Rule 3 — the length of the poem changes how many forms the world can hold (more words, more void).
@@ -975,7 +1014,8 @@
     canvas.setAttribute('aria-label', t.describe(s));
     var poemEl = document.getElementById('w-poem-text');
     poemEl.textContent = s.poem.lines.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated);
-    if(s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the artist’s vocabulary and environmental conditions)');
+    if(s.poem.sourceKind==='ai_translation')poemEl.textContent+='\n(Quoted lines: AI-assisted English translation of the artist’s Japanese poem)';
+    if(s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the English corpus and environmental conditions)');
     var titles = s.elements.map(function (e) {
       var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : (LANG === 'ja' ? e.asset.source_label_ja : e.asset.source_label_en) || e.asset.source_work_id;
     }).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -1131,7 +1171,7 @@
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
-    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate,
+    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, prepareCorpus:prepareCorpus,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
