@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.6.3. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.6.4. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.6.3';
+  var ALGORITHM_VERSION = '0.6.4';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -381,16 +381,16 @@
   }
   function poeticLayout(seed,index,poem,env,details){
     var ja=lineLanguage(poem.lines[poem.lines.length-1])==='ja',lex=poeticVocabulary(LIB.poems),style=makePoeticStyle(LIB.poems,lex)[ja?'ja':'en'];
-    var r=rngFor(seed,index,'poetic-silence'),c=poeticClimate(env),n=poem.lines.length,offsets=[],pos=0,gap=0;
+    var r=rngFor(seed,index,'poetic-silence'),c=poeticClimate(env),moon=lunarField(env),n=poem.lines.length,offsets=[],pos=0,gap=0;
     if(poem.generatedLine&&n>1){
       var chance=clamp(styleRate(style,'gaps','adjacent')*(details&&details.mode==='silence'?1.55:.88),.04,.64);
-      if(r()<chance){var samples=style.gapSamples.filter(function(x){return x>0;});gap=clamp((samples.length?pick(r,samples):1)*.43+range(r,.02,.18),.35,1.1)*(1-c.pressure*.12);}
+      if(r()<clamp(chance+moon.strength*.16,0,.76)){var samples=style.gapSamples.filter(function(x){return x>0;});gap=clamp(((samples.length?pick(r,samples):1)*.43+range(r,.02,.18))*(1+moon.strength*.22),.35,1.24)*(1-c.pressure*.12);}
     }
     for(var i=0;i<n;i++){if(i===n-1)pos+=gap;offsets.push(pos);pos++;}
     return {offsets:offsets,gap:gap,units:pos};
   }
   function poeticLastLine(seed,index,quoted,sourceLast,previous,env,details){
-    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line-v3'),c=poeticClimate(env||ENV);
+    var lex=poeticVocabulary(LIB.poems),r=rngFor(seed,index,'poetic-final-line-v3'),c=poeticClimate(env||ENV),moon=lunarField(env||ENV);
     var anchor=quoted[quoted.length-1]||sourceLast||'',ja=/[ぁ-んァ-ヶ一-龯]/.test(anchor);
     if(!ja&&!/[A-Za-z]/.test(anchor))return null;
     var ns=ja?lex.jaN:lex.enN,vs=ja?lex.jaV:lex.enV,ps=ja?lex.jaP:lex.enP,g=POETIC_GROUPS[ja?'ja':'en'],ms=ja?lex.jaM:lex.enM,ls=ja?lex.jaL:lex.enL;
@@ -401,7 +401,7 @@
     function echo(n){return inText(n,context);}
     var familiar=ns.filter(echo),fresh=ns.filter(function(n){return !echo(n);});
     var excluded=new Set(quoted.map(poeticNormalize));if(previous)excluded.add(poeticNormalize(previous));
-    var mode=weighted(r,['measured','resonant','open','rupture','echo','silence'],function(m){return {measured:ja?23:15,resonant:18+styleRate(style,'sound','adjacent')*24,open:12+styleRate(style,'open')*35,rupture:9+styleRate(style,'cuts')*25,echo:8+styleRate(style,'echoes','adjacent')*40,silence:9+styleRate(style,'gaps','adjacent')*24}[m];});
+    var mode=weighted(r,['measured','resonant','open','rupture','echo','silence'],function(m){var w={measured:ja?23:15,resonant:18+styleRate(style,'sound','adjacent')*24,open:12+styleRate(style,'open')*35,rupture:9+styleRate(style,'cuts')*25,echo:8+styleRate(style,'echoes','adjacent')*40,silence:9+styleRate(style,'gaps','adjacent')*24}[m];if(m==='echo')w*=1+.65*moon.strength;if(m==='open')w*=1+.35*moon.night*(1-moon.illumination);if(m==='silence')w*=1+.60*moon.night*(1-moon.illumination);return w;});
     if(details)details.mode=mode;
     var target=ja?(c.pressure>0.45?pick(r,[5,7,7,12]):c.pressure< -0.45?pick(r,[12,12,17,7]):pick(r,[5,7,7,12,12,17])):pick(r,[3,4,5,6,8]);
     var endings=quoted.slice(-3),candidates=[],seen=new Set(),soundCache={};
@@ -419,7 +419,7 @@
       var meter=ja&&reading.indexOf('?')>=0?0.3:Math.exp(-Math.pow((beats-target)/(ja?1.65:1.7),2)/2);
       // The caesura can embody a real 5/7 interval rather than simply adding punctuation.
       if(ja&&line.indexOf('　')>=0){var m=line.split('　').map(function(x){return moraCount(jaReading(x));});if(m.length===2&&((m[0]===5&&m[1]===7)||(m[0]===7&&m[1]===5)))meter=1.4;}
-      var length=0.06+Math.exp(-Math.pow((len-(ja?9-c.pressure*3.3:4.5-c.pressure*1.6))/(ja?3.0:1.7),2)/2);
+      var length=0.06+Math.exp(-Math.pow((len-(ja?9-c.pressure*3.3:4.5-c.pressure*1.6)+moon.night*(1-moon.illumination)*(ja?1.6:.65))/(ja?3.0:1.7),2)/2);
       var sound=endings.reduce(function(n,l){return Math.max(n,rhyme(line,l,ja));},0);
       if(a&&b){var k=a+'|'+b;if(soundCache[k]===undefined)soundCache[k]=rhyme(a,b,ja)+styleAlliteration(a,b,ja);sound+=soundCache[k]*0.65;}
       var visual=a&&b?(domain(a,ja)!==domain(b,ja)?1.5:0.75):0.95;
@@ -438,6 +438,8 @@
       if(form==='continuation')f*=anchorEnd?1.35:.35;
       if(form==='hanging')f*=mode==='open'||mode==='silence'?2:.42;
       if(form==='repeat'&&mode!=='echo')f*=.20;
+      if(form==='repeat')f*=1+.40*moon.strength;
+      if(form==='hanging'||form==='open')f*=1+.22*moon.night*(1-moon.illumination);
       if(form==='plain')f*=0.32;
       if(form==='image')f*=1.22;
       if(!ja&&line.indexOf('—')>=0)f*=mode==='rupture'?0.9:0.35;
@@ -569,6 +571,27 @@
     var minutes=hour*60+eq+4*MYOGI_SOURCE.lon-540,ha=(minutes/4-180)*rad,lat=MYOGI_SOURCE.lat*rad;
     var alt=Math.asin(clamp(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(ha),-1,1))/rad;
     return {time:time,altitude:Math.round(alt*100)/100};
+  }
+  // Approximate geocentric phase from low-order solar/lunar longitude.
+  // J2000 epoch; phase-equivalent age is not an exact elapsed lunation age.
+  function lunarPhase(time){
+    var ms=Date.parse(time+'+09:00');if(!Number.isFinite(ms))return null;
+    var d=(ms-Date.UTC(2000,0,1,12))/86400000,rad=Math.PI/180;
+    function sin(x){return Math.sin(x*rad);}
+    function norm(x){return ((x%360)+360)%360;}
+    var Ls=norm(280.460+.9856474*d),Ms=norm(357.528+.9856003*d),sun=Ls+1.915*sin(Ms)+.020*sin(2*Ms);
+    var Lm=norm(218.316+13.176396*d),Mm=norm(134.963+13.064993*d),D=norm(Lm-Ls),F=norm(93.272+13.229350*d);
+    var moon=Lm+6.289*sin(Mm)+1.274*sin(2*D-Mm)+.658*sin(2*D)+.214*sin(2*Mm)-.186*sin(Ms)-.114*sin(2*F);
+    var phase=norm(moon-sun),fraction=(1-Math.cos(phase*rad))/2;
+    return {time:time,phase:phase,age:phase/360*29.53059,illumination:fraction};
+  }
+  function lunarField(env){
+    var p=env&&env.myogi&&lunarPhase(env.myogi.time);
+    if(!p)return {age:null,illumination:0,night:0,strength:0,veil:0};
+    // Myogi's local solar altitude is the night gate; this is a poetic
+    // phase response, not a simulation of observed lunar irradiance.
+    var night=clamp(-env.myogi.altitude/12,0,1),strength=night*p.illumination;
+    return {age:p.age,illumination:p.illumination,night:night,strength:strength,veil:.075*Math.pow(strength,1.35),time:p.time};
   }
   function myogiField(env){
     if(!env.myogi)return {altitude:null,height:.5,gravity:0,vertical:0,intensity:.5,lightY:.5};
@@ -738,9 +761,9 @@
   function paintMaterial(e,seed,index){
     var r=rngFor(seed,index,'paint-material:'+e.asset.id),previous=e.paintState,roll=r();
     var structural=(e.asset.edge_density||0)>=0.29||(e.asset.coherence||0)>=0.35;
-    var rain=environmentForces(ENV).rain;
+    var rain=environmentForces(ENV).rain,moon=lunarField(ENV);
     if(e.carried&&previous==='dissolving'){
-      e.paintState=roll<0.72?'dissolving':roll<0.90?'particle-return':'trace';
+      e.paintState=roll<0.72-moon.strength*.025?'dissolving':roll<0.90?'particle-return':'trace';
     }else if(e.carried&&previous==='particle-return'){
       e.paintState=roll<0.68?'trace':'particle-return';
     }else if(e.carried&&previous==='trace'){
@@ -749,7 +772,7 @@
       e.paintState=previous;
     }else {
       var phase=weighted(r,['normal','structural','dissolving','chroma-extract','extreme-crop','particle-return','trace'],function(k){
-        return {normal:38,structural:structural?15:0,dissolving:18+rain*10,'chroma-extract':13,'extreme-crop':12,'particle-return':7+rain*6,trace:e.carried?6:1}[k];
+        return {normal:38,structural:structural?15:0,dissolving:18+rain*10,'chroma-extract':13,'extreme-crop':12,'particle-return':7+rain*6+moon.strength*2.2,trace:e.carried?6:1}[k];
       });
       e.paintState=phase;
     }
@@ -934,7 +957,7 @@
     var s = { seed: seed, index: index, W: W };
     var field = goldenField(seed,index,W);
     s.scene=sceneProfile(seed,index,prev,W,field);
-    s.myogi=myogiField(ENV);
+    s.myogi=myogiField(ENV);s.moon=lunarField(ENV);
     if(s.myogi.altitude!==null){var mr=rngFor(seed,index,'myogi-light');s.myogi.lightX=W*(.38+mr()*.24);var bias=s.myogi.gravity*.115;field.points=field.points.map(function(p){return [p[0],clamp(p[1]+bias,.06,.94)];});}
     s.composition = field.mode;
 
@@ -1102,6 +1125,11 @@
     s.elements = elements;
     paintRelations(s,prev);calmMaterials(s);sceneTransfer(s,prev);
     s.displayElements=scenePieces(s,field);rects=s.displayElements.slice();
+    // One drawing at most receives the optical echo. Feather is render-only
+    // so carried fragments cannot accumulate lunar softness over time.
+    var lunarStrength=s.moon.strength*(s.scene.primary==='none'?1:.55);
+    var moonDrawing=s.displayElements.find(function(e){return e.asset.asset_type==='drawing';});
+    s.displayElements=s.displayElements.map(function(e){return Object.assign({},e,{lunarFeather:e.asset.asset_type==='painting-fragment'?.027*lunarStrength:0,lunarBleed:e===moonDrawing?lunarStrength:0});});
     sceneRemember(s,prev);delete s.scene.recall;
     var fr2 = freeRatio(rects, W);
     s.density = 1 - fr2;
@@ -1279,6 +1307,11 @@
       var strength=.025+.105*sol.intensity;lg.addColorStop(0,'rgba(255,255,255,'+strength+')');lg.addColorStop(.42,'rgba(255,255,255,'+(strength*.46)+')');lg.addColorStop(1,'rgba(255,255,255,0)');
       ctx.fillStyle=lg;ctx.fillRect(0,0,w,h);
     }
+    // A single diffuse veil, no moon disk, image, blur filter or animation.
+    if(s.moon&&s.moon.veil>.0001){
+      var mr=rngFor(s.seed,s.index,'lunar-veil'),mx=w*(.24+mr()*.52),my=h*(.13+mr()*.55),reach=Math.max(w,h)*1.14,mg=ctx.createRadialGradient(mx,my,0,mx,my,reach),a=s.moon.veil;
+      mg.addColorStop(0,'rgba(239,244,250,'+a+')');mg.addColorStop(.46,'rgba(239,244,250,'+(a*.63)+')');mg.addColorStop(1,'rgba(239,244,250,0)');ctx.fillStyle=mg;ctx.fillRect(0,0,w,h);
+    }
     // Pixel-scale pigment grain: deterministic tile, refreshed per state, not animated.
     var key=s.seed+'|'+s.index;
     if(key!==grainKey){
@@ -1342,18 +1375,22 @@
     if(drawingMasks.size>8){var oldest=drawingMasks.keys().next().value;var old=drawingMasks.get(oldest);drawingMasks.delete(oldest);old.width=old.height=1;}
     return c;
   }
+  function drawLunarInk(ctx,img,w,h,bleed,U){
+    if(bleed>.025){var a=ctx.globalAlpha,d=clamp(U*.0012,.65,2.2)*bleed;ctx.globalAlpha=a*.11*bleed;ctx.drawImage(img,-w/2-d,-h/2+d*.5,w,h);ctx.drawImage(img,-w/2+d,-h/2-d*.5,w,h);ctx.globalAlpha=a;}
+    ctx.drawImage(img,-w/2,-h/2,w,h);
+  }
   function drawDrawing(ctx,el,U) {
     var mask=drawingMask(el.asset),w=Math.max(1,(el.drawW||el.w)*U),h=Math.max(1,(el.drawH||el.h)*U);
     ctx.save();
     ctx.translate((el.x+el.w/2)*U,(el.y+el.h/2)*U);
     ctx.rotate((el.angle||0)*Math.PI/180);
     try{
-      if(el.ink==='original'){ctx.drawImage(mask,-w/2,-h/2,w,h);return;}
+      if(el.ink==='original'){drawLunarInk(ctx,mask,w,h,el.lunarBleed,U);return;}
       inkCanvas.width=Math.min(1200,Math.max(1,Math.ceil(w)));
       inkCanvas.height=Math.min(1200,Math.max(1,Math.ceil(h)));
       inkCtx.globalCompositeOperation='source-over';inkCtx.drawImage(mask,0,0,inkCanvas.width,inkCanvas.height);
       inkCtx.globalCompositeOperation='source-in';inkCtx.fillStyle=el.ink||'#FFFFFF';inkCtx.fillRect(0,0,inkCanvas.width,inkCanvas.height);
-      inkCtx.globalCompositeOperation='source-over';ctx.drawImage(inkCanvas,-w/2,-h/2,w,h);
+      inkCtx.globalCompositeOperation='source-over';drawLunarInk(ctx,inkCanvas,w,h,el.lunarBleed,U);
     }finally{ctx.restore();}
   }
   // Canvas inversion works in Safari without relying on CanvasRenderingContext2D.filter.
@@ -1476,7 +1513,7 @@
     var masked=state==='structural'||state==='chroma-extract'||state==='dissolving';
     var mask=masked?paintSample(el.asset,original):null;
     mask=mask?paintMaskFor(el,mask):null;
-    var amount=Math.max(el.feather||0,state==='normal'?0:state==='extreme-crop'?0.10:masked?0.11:0);
+    var amount=Math.min(.22,Math.max(el.feather||0,state==='normal'?0:state==='extreme-crop'?0.10:masked?0.11:0)+(el.lunarFeather||0));
     if(!mask&&!amount&&!crop){ctx.drawImage(img,x,y,w,h);return;}
     var k=Math.min(1,1024/Math.max(w,h)),dw=Math.max(1,Math.ceil(w*k)),dh=Math.max(1,Math.ceil(h*k));
     feather.width=dw;feather.height=dh;fctx.globalCompositeOperation='source-over';fctx.globalAlpha=1;
@@ -1707,6 +1744,7 @@
       rows.push([ja?'空間構造':'Spatial structure',sn(s.scene.structure)]);var phenomena=[sn(s.scene.primary)];if(s.scene.secondary)phenomena.push(sn(s.scene.secondary));if(s.scene.recurrence!==null)phenomena.push(sn('recurrence'));rows.push([ja?'生成現象':'Scene phenomena',phenomena.join(' / ')]);}
     function stamped(v,unit){return v?v.value+' '+unit+' / '+v.time+' JST':missing;}
     if(s.myogi&&s.myogi.altitude!==null){rows.push([ja?'太陽高度｜妙義山':'Solar elevation | Mount Myogi',s.myogi.altitude.toFixed(1)+'° / '+ENV.myogi.time+' JST']);rows.push([ja?'妙義山の力':'Myogi field',ja?(s.myogi.gravity>0.12?'沈降':s.myogi.gravity<-.12?'上昇':'均衡'):(s.myogi.gravity>.12?'Descent':s.myogi.gravity<-.12?'Ascent':'Equilibrium')]);}
+    if(s.moon&&s.moon.age!==null)rows.push([ja?'月相｜概算':'Lunar phase | Approx.',(ja?'相当月齢 ':'Phase-equivalent age ')+s.moon.age.toFixed(1)+(ja?'日・照明率 ':' d · illuminated ')+Math.round(s.moon.illumination*100)+'% / '+(s.moon.night>0?(ja?'夜間作用':'Night influence'):(ja?'日中・作用なし':'Daylight — inactive'))+' / '+s.moon.time+' JST']);
     rows.push([ja?'風｜神津島':'Wind | Kozushima',ENV.wind?ENV.wind.speed+' m/s · '+ENV.wind.direction+'° / '+ENV.wind.time+' JST':missing]);
     rows.push([ja?'現地気圧｜八方池':'Surface pressure | Happo Pond',stamped(ENV.pressure,'hPa')]);
     rows.push([ja?'降水量｜竹富島':'Precipitation | Taketomi',stamped(ENV.rain,'mm / 15 min')]);
@@ -1910,6 +1948,6 @@
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
     poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus,
-    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, hironoPalette:hironoPalette, hironoAt:hironoAt,
+    setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, lunarPhase:lunarPhase, lunarField:lunarField, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
