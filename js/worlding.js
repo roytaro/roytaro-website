@@ -896,7 +896,7 @@
     var strong=s.scene.primary!=='none'&&s.scene.primary!=='absence',special=0;
     s.elements.forEach(function(e){
       if(e.asset.asset_type!=='painting-fragment')return;
-      if(strong||special>=1){e.paintState='normal';e.crop=null;e.inverted=false;e.feather=Math.max(e.feather||0,.065);}
+      if(strong||s.scene.primary==='absence'||special>=1){e.paintState='normal';e.crop=null;e.inverted=false;e.feather=Math.max(e.feather||0,.065);}
       else if(e.paintState!=='normal'||e.inverted)special++;
     });
     if(s.scene.primary==='absence'){s.paintTraces=[];s.paintHybrids=[];}
@@ -920,6 +920,7 @@
       if (prev && prev.light.id === l.id) w *= 0.55;
       return w;
     });
+    if(s.scene.absence==='light')s.light=LIB.lights.find(function(l){return l.id==='jade';})||s.light;
     s.lightHue = hueOf(s.light.color);
 
     // Rule 2 — rhythm. After a dense world, a sparse or silent one becomes more likely.
@@ -1618,8 +1619,15 @@
     fieldW = w / Math.max(1, h);
   }
   function stateAt(i) {
-    while (states.length <= i) states.push(generate(seed, states.length, states[states.length - 1] || null, fieldW));
-    return states[i];
+    // Only the most recent states are retained; a compact scene archive lives
+    // inside each one. Old links can still be reconstructed by seeded replay.
+    if(states.length&&i<states[0].index)states=[];
+    var cached=states.find(function(s){return s.index===i;});if(cached)return cached;
+    var last=states[states.length-1]||null;
+    for(var n=last?last.index+1:0;n<=i;n++){
+      last=generate(seed,n,last,fieldW);states.push(last);if(states.length>4)states.shift();
+    }
+    return last;
   }
   function updateURL() {
     try { history.replaceState(null, '', location.pathname + location.search + '#seed=' + seed + '&state=' + index + envHash()); } catch (e) { /* file:// */ }
