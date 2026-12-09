@@ -1,6 +1,6 @@
 /*
  * Worlding — a generative space made from Roy Taro's own paintings and poems.
- * Algorithm version 0.4.0. See WORLDING.md for the concept, rules and reproduction.
+ * Algorithm version 0.4.1. See WORLDING.md for the concept, rules and reproduction.
  *
  * Structure (one file, separated by responsibility):
  *   Random      seeded PRNG (no Math.random in composition)
@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.4.0';
+  var ALGORITHM_VERSION = '0.4.1';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -510,45 +510,88 @@
 
 
   /* ------------------------------------------------------------ Hirono: atmospheric / maritime color field */
+  // Four solar phases x five weather families. Five Bezier control colors, sky to sea.
+  // These are artist-defined color fields, not measured sky/sea RGB values.
+  var HIRONO_PALETTES={
+    dawn:{
+      clear:   ['#526f98','#a3acc5','#edc3aa','#819da6','#375e75'],
+      broken:  ['#65758d','#a5a3b2','#d5b6ac','#829397','#405f71'],
+      overcast:['#68737f','#939da8','#b5b8ba','#7d8c94','#465b68'],
+      rain:    ['#3f5369','#728493','#a8aab0','#617f87','#304f61'],
+      snow:    ['#8194ad','#c1c9d3','#ede8e4','#a1b5c1','#58778d']
+    },
+    day:{
+      clear:   ['#568fbe','#9cbddd','#dce1d9','#6594a5','#24536e'],
+      broken:  ['#7296b6','#b0c1cd','#d8dcd7','#7396a0','#375c70'],
+      overcast:['#87929e','#a4afb8','#c1c8c8','#81949b','#4b6573'],
+      rain:    ['#566878','#7c919e','#a8b2b4','#607f88','#2e4e60'],
+      snow:    ['#9aafc4','#cdd8e1','#eff1ec','#b1c6cc','#6a8c9e']
+    },
+    dusk:{
+      clear:   ['#5d719a','#b0a1ba','#edb58f','#7f92a4','#344f6b'],
+      broken:  ['#68728e','#ada0ad','#d8ac9a','#7d8794','#414f68'],
+      overcast:['#777989','#a19da5','#b8aeb0','#7a8895','#465769'],
+      rain:    ['#43526d','#776f85','#9d8f9b','#5b6e83','#30445d'],
+      snow:    ['#8593ab','#c6b8c8','#efdedc','#a1b0c1','#586d86']
+    },
+    night:{
+      clear:   ['#111b32','#223650','#485d72','#263d50','#0c1c2c'],
+      broken:  ['#1a2438','#334459','#596674','#344b5b','#152636'],
+      overcast:['#292e39','#414a56','#636d75','#394b55','#1b2a34'],
+      rain:    ['#15232f','#293b4a','#4b5d66','#293e49','#101f2a'],
+      snow:    ['#344459','#65768b','#a7b3c0','#627d8c','#283e50']
+    }
+  };
+  function hironoPhase(h){
+    if(!h)return 'day';
+    // Approximate solar elevation at Hirono from local JST, date and longitude.
+    var ms=Date.parse(h.time+'+09:00');
+    if(!Number.isFinite(ms))return h.is_day?'day':'night';
+    var date=new Date(ms+9*3600000),dayOfYear=(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate())-Date.UTC(date.getUTCFullYear(),0,1))/86400000+1;
+    var hour=date.getUTCHours()+date.getUTCMinutes()/60,rad=Math.PI/180;
+    var gamma=2*Math.PI/365*(dayOfYear-1+(hour-12)/24);
+    var eq=229.18*(0.000075+0.001868*Math.cos(gamma)-0.032077*Math.sin(gamma)-0.014615*Math.cos(2*gamma)-0.040849*Math.sin(2*gamma));
+    var dec=0.006918-0.399912*Math.cos(gamma)+0.070257*Math.sin(gamma)-0.006758*Math.cos(2*gamma)+0.000907*Math.sin(2*gamma)-0.002697*Math.cos(3*gamma)+0.00148*Math.sin(3*gamma);
+    var solarMinutes=hour*60+eq+4*HIRONO_SOURCE.lon-9*60,angle=(solarMinutes/4-180)*rad,lat=HIRONO_SOURCE.lat*rad;
+    var altitude=Math.asin(clamp(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(angle),-1,1))/rad;
+    if(altitude>12)return 'day';
+    if(altitude<-9)return 'night';
+    return solarMinutes<720?'dawn':'dusk';
+  }
+  function hironoWeather(h){
+    if(!h)return 'broken';
+    var c=h.weather_code;
+    if([71,73,75,77,85,86].indexOf(c)>=0)return 'snow';
+    if(h.precipitation>0.05||(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95)return 'rain';
+    if(c===45||c===48||h.cloud>=78||c===3)return 'overcast';
+    if(h.cloud>=25||c===2)return 'broken';
+    return 'clear';
+  }
   function hironoPalette(h){
-    var cloud=h?clamp(h.cloud/100,0,1):0.45, rain=h?clamp(Math.log(1+h.precipitation)/Math.log(5),0,1):0;
-    var wind=h?clamp(h.wind/18,0,1):0.2, warmth=h?clamp((h.temperature+5)/40,0,1):0.45;
-    var hour=h?Number(h.time.slice(11,13))+Number(h.time.slice(14,16))/60:12;
-    // is_day is supplied by the weather model; hour only colors the edges of the day.
-    var day=h?h.is_day===1:true, twilight=day?clamp((2.4-Math.min(Math.abs(hour-6),Math.abs(hour-18)))/2.4,0,1)*0.55:0;
-    var sky=day?['#6199c5','#a4c2d9','#e2d9cc']:['#101a2e','#1e3047','#46576d'];
-    var over=day?['#7c8792','#a0a8ad','#b9bfc0']:['#202630','#313b47','#4c535b'];
-    var sea=day?['#779aa7','#3f788a','#214a60']:['#263d50','#172b3a','#0b1928'];
-    var rough=day?['#8b9a9d','#52696e','#293f4b']:['#35414c','#25323e','#14212d'];
-    sky=sky.map(function(c,i){
-      c=mix(c,over[i],clamp(cloud*0.88+rain*0.20,0,1));
-      c=mix(c,warmth>0.5?'#d2b699':'#819bad',Math.abs(warmth-0.5)*0.16);
-      if(i===2)c=mix(c,'#c69c8d',twilight*(1-cloud*0.7));
+    var phase=hironoPhase(h),weather=hironoWeather(h),colors=HIRONO_PALETTES[phase][weather].slice();
+    var cloud=h?clamp(h.cloud/100,0,1):0.45,rain=h?clamp(Math.log(1+h.precipitation)/Math.log(5),0,1):0;
+    var wind=h?clamp(h.wind/18,0,1):0.2,warmth=h?clamp((h.temperature+5)/40,0,1):0.45;
+    // Small continuous deviations inside each family; preserve the designed palette.
+    colors=colors.map(function(c,i){
+      var warm=warmth>0.5,amount=Math.abs(warmth-0.5)*(phase==='night'?0.06:0.12);
+      c=mix(c,warm?'#d2b699':'#819bad',amount);
+      if(h&&(h.weather_code===45||h.weather_code===48))c=mix(c,phase==='night'?'#62717b':'#c1c7c7',0.18);
+      if(h&&h.weather_code>=95)c=mix(c,'#344255',0.12+rain*0.12);
       return c;
     });
-    sea=sea.map(function(c,i){
-      c=mix(c,rough[i],clamp(cloud*0.58+wind*0.27+rain*0.20,0,1));
-      return mix(c,sky[2],i===0?0.20:i===1?0.07:0.025);
-    });
-    return {horizon:0.56,sky:sky,sea:sea,mist:0.025+cloud*0.10+rain*0.10,grain:0.20+cloud*0.07+rain*0.10,wind:wind};
+    return {phase:phase,weather:weather,colors:colors,rgb:colors.map(hexRgb),grain:0.20+cloud*0.07+rain*0.10,wind:wind};
   }
+  // One quartic Bezier color curve across the entire viewport. No join at the horizon.
   function hironoAt(bg,y){
-    var arr=y<bg.horizon?bg.sky:bg.sea, t=y<bg.horizon?clamp(y/bg.horizon,0,1):clamp((y-bg.horizon)/(1-bg.horizon),0,1);
-    return t<0.5?mix(arr[0],arr[1],t*2):mix(arr[1],arr[2],(t-0.5)*2);
+    var t=clamp(y,0,1),u=1-t,weights=[u*u*u*u,4*u*u*u*t,6*u*u*t*t,4*u*t*t*t,t*t*t*t];
+    return rgbHex([0,1,2].map(function(k){return bg.rgb.reduce(function(v,c,i){return v+c[k]*weights[i];},0);}));
   }
   function localPale(bg,y){return lum(hironoAt(bg,y))>0.30;}
   var grainTile=document.createElement('canvas'), grainKey='';
   function drawHirono(ctx,s,canvas,bg){
-    var w=canvas.width,h=canvas.height,hy=Math.round(h*bg.horizon);
-    var g=ctx.createLinearGradient(0,0,0,hy);
-    bg.sky.forEach(function(c,i){g.addColorStop(i/2,c);});ctx.fillStyle=g;ctx.fillRect(0,0,w,hy);
-    g=ctx.createLinearGradient(0,hy,0,h);
-    bg.sea.forEach(function(c,i){g.addColorStop(i/2,c);});ctx.fillStyle=g;ctx.fillRect(0,hy,w,h-hy);
-    // A soft horizon, not a literal painted outline.
-    var band=Math.max(1,h*0.075);
-    g=ctx.createLinearGradient(0,hy-band,0,hy+band);
-    g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(0.5,rgba(bg.sky[2],bg.mist));g.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=g;ctx.fillRect(0,hy-band,w,band*2);
+    var w=canvas.width,h=canvas.height,g=ctx.createLinearGradient(0,0,0,h);
+    for(var k=0;k<=48;k++)g.addColorStop(k/48,hironoAt(bg,k/48));
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
     // Pixel-scale pigment grain: deterministic tile, refreshed per state, not animated.
     var key=s.seed+'|'+s.index;
     if(key!==grainKey){
@@ -561,7 +604,12 @@
     // Subtle horizontal pigment marks in the sea, not an illustration of waves.
     var rr=rngFor(s.seed,s.index,'hirono-sea-grain'),n=Math.min(1900,Math.round(w*h/1300));
     ctx.save();ctx.globalAlpha=0.12+bg.wind*0.08;
-    for(var j=0;j<n;j++){var y=hy+rr()*(h-hy),x=rr()*w;ctx.fillStyle=rgba(hironoAt(bg,y/h),0.7);if(rr()<0.5)ctx.fillStyle='rgba(225,235,237,0.30)';else ctx.fillStyle='rgba(5,20,35,0.28)';ctx.fillRect(x,y,1+rr()*(3+bg.wind*7),0.65+rr()*0.8);}
+    for(var j=0;j<n;j++){
+      var y=rr()*h,x=rr()*w,t=clamp((y/h-0.20)/0.75,0,1),weight=t*t*(3-2*t);
+      if(rr()>weight)continue;
+      ctx.fillStyle=rr()<0.5?'rgba(225,235,237,0.30)':'rgba(5,20,35,0.28)';
+      ctx.fillRect(x,y,1+rr()*(3+bg.wind*7)*weight,0.65+rr()*0.8);
+    }
     ctx.restore();
   }
 
@@ -731,7 +779,9 @@
     rows.push([ja?'風｜神津島':'Wind | Kozushima',ENV.wind?ENV.wind.speed+' m/s · '+ENV.wind.direction+'° / '+ENV.wind.time+' JST':missing]);
     rows.push([ja?'現地気圧｜八方池':'Surface pressure | Happo Pond',stamped(ENV.pressure,'hPa')]);
     rows.push([ja?'降水量｜竹富島':'Precipitation | Taketomi',stamped(ENV.rain,'mm / 15 min')]);
-    var h=ENV.hirono;
+    var h=ENV.hirono, hp=hironoPalette(h);
+    var phaseNames={dawn:'朝',day:'日中',dusk:'夕暮れ',night:'夜'},weatherNames={clear:'晴天',broken:'晴れ・雲',overcast:'曇天・霧',rain:'雨・雷雨',snow:'雪'};
+    rows.push([ja?'背景色彩':'Color field',ja?phaseNames[hp.phase]+' / '+weatherNames[hp.weather]:(hp.phase+' / '+hp.weather)]);
     rows.push([ja?'背景｜福島県広野町':'Background | Hirono, Fukushima',h?(h.temperature+' °C · '+(ja?'雲量 ':'Cloud ')+h.cloud+'% · '+(ja?'降水 ':'Precip. ')+h.precipitation+' mm · '+h.wind+' m/s / '+h.time+' JST'):(ja?'未取得・仮の色面':'Unavailable — fallback palette')]);
     var dl = document.getElementById('w-info-list'); dl.textContent = '';
     rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
