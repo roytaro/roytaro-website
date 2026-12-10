@@ -76,7 +76,7 @@ def check_local():
         if len(ai)!=len(set(ai)) or len(bi)!=len(set(bi)):error(f"Duplicate IDs: {label}")
         if set(ai)!=set(bi):error(f"Chinese data out of sync: {label}")
     zby={x["id"]:x for x in z}
-    routes=["","works/","exhibitions/","about/","contact/","works/atlas/"]
+    routes=["","works/","exhibitions/","projects/","about/","contact/","works/atlas/"]
     routes += ["works/"+x["slug"]+"/" for x in w]
     routes += ["exhibitions/"+x["slug"]+"/" for x in e if x.get("has_page")]
     for x in w:
@@ -162,7 +162,7 @@ def probe(url,method="GET",limit=1024*1024):
     except urllib.error.HTTPError as e:return e.code,time.monotonic()-t,str(e.code)
     except Exception as e:return None,time.monotonic()-t,type(e).__name__
 def check_live(external):
-    targets=["","ja/","zh-hant/","works/","ja/works/","zh-hant/works/","works/atlas/","zh-hant/works/atlas/","worlding/?lang=zh-hant","exhibitions/","about/","contact/","robots.txt","sitemap.xml"]
+    targets=["","ja/","zh-hant/","works/","ja/works/","zh-hant/works/","works/atlas/","zh-hant/works/atlas/","worlding/?lang=zh-hant","exhibitions/","projects/","ja/projects/","zh-hant/projects/","about/","contact/","robots.txt","sitemap.xml"]
     def check(p):
         status,elapsed,msg=probe(SITE+p)
         if status!=200:

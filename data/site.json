@@ -45,6 +45,13 @@
       "label_ja": "Exhibitions"
     },
     {
+      "id": "projects",
+      "path": "projects/",
+      "label_en": "Projects",
+      "label_ja": "Projects",
+      "label_zh": "Projects"
+    },
+    {
       "id": "poetry",
       "path": "poetry/",
       "label_en": "Poetry",

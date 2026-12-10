@@ -11,6 +11,7 @@ on:
       - 'data/site.json'
       - 'assets/**'
       - 'scripts/living-archive.cjs'
+      - 'scripts/projects.cjs'
       - 'scripts/archive-manifest.json'
       - '.github/workflows/living-archive.yml'
 permissions:
@@ -48,7 +49,7 @@ jobs:
           if [[ -n "$(git status --porcelain)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- data/works-zh-hant.json data/exhibitions-zh-hant.json scripts/archive-manifest.json js/main.js sitemap.xml index.html works exhibitions about ja zh-hant
+            git add -- data/works-zh-hant.json data/exhibitions-zh-hant.json scripts/archive-manifest.json js/main.js sitemap.xml index.html works exhibitions projects about ja zh-hant
             git commit -m "Living Archive: synchronize approved archive data"
             git push origin HEAD:main
             # GITHUB_TOKEN commits do not trigger branch Pages automatically.

@@ -262,3 +262,6 @@ html[lang="ja"] .statement { line-height: 2.05; }
 strong, b { font-weight: 400; }
 
 .lang-switch{white-space:nowrap}.lang-switch a+a{margin-left:.25em}@media(max-width:760px){.lang-switch{white-space:normal}}
+
+/* Place-based project archive */
+.project-intro{max-width:46rem;margin-top:1.2rem}.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(2rem,5vw,4rem) var(--col-gap)}.project-card{min-width:0}.project-card h2{font-size:clamp(1.05rem,1.6vw,1.3rem);font-weight:400;margin:0 0 .45rem}.project-card h2 a{text-decoration:none}.project-card h2 a:hover{text-decoration:underline}.project-meta{font-size:.875rem;color:var(--muted,#666);display:block;margin:.35rem 0 .9rem}.project-cover{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;object-position:center;background:var(--bg-alt)}.project-years{display:flex;flex-wrap:wrap;gap:1.1rem;margin:.8rem 0 0;font-size:.9375rem}.project-other{margin-top:clamp(3rem,8vw,6rem)}.project-records{list-style:none;padding:0;margin:0}.project-records li{border-top:1px solid var(--rule);padding:.85rem 0}.project-date{display:inline-block;margin-right:.7rem;font-variant-numeric:tabular-nums}.project-year{scroll-margin-top:2rem;margin-top:2rem}@media(max-width:760px){.project-grid{grid-template-columns:1fr}}

@@ -21,3 +21,6 @@ GitHub Actions は Gmail の認証なしには指定アドレスへ直接送れ�
 このシークレットが設定されると、失敗時に Gmail SMTP から上記アドレスにメール送信を試行する。成功時は送信しない。同一問題については Issue の記録を使って重複メールを抑止する。SMTP未設定・失敗時には GitHub Issue / Actions の通知を利用する。GitHubのアカウント設定でメール通知先を指定し、Actions の失敗のみメール通知する設定も推奨。
 
 GitHub Pages の現行公開方式を維持する。Actions による push は自動 Pages ビルドを起動しないため、Pages API への明示的なビルド要求を行う。公開設定が GitHub Actions 方式の場合や API が拒否された場合はワークフローが失敗として報告する。権限や通知設定は実行履歴で確認する。
+
+## Projects の更新
+芸術祭（festival）、パブリックアート（public-art）、滞在制作（residency）、アートプロジェクト（project）は既存の data/exhibitions.json と繁体字データを正本として Projects に自動分類する。個展・二人展・グループ展・アートフェアは Exhibitions に残す。関連作品の画像を代表写真として使用し、既存の展示詳細 URL は維持する。同一プロジェクトの複数レコードをまとめる場合は同じ project_group を正本に登録する。年度ごとの記録は実際の資料がある場合にのみ追加する。

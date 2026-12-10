@@ -22,6 +22,9 @@ Disallow: /
 Allow: /exhibitions
 Allow: /ja/exhibitions
 Allow: /zh-hant/exhibitions
+Allow: /projects
+Allow: /ja/projects
+Allow: /zh-hant/projects
 Allow: /zh-hant/about
 Allow: /about
 Allow: /ja/about
