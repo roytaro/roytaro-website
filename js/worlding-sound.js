@@ -4,6 +4,81 @@
   var btn=document.getElementById('w-sound'), stage=document.getElementById('w-stage'), canvas=document.getElementById('w-canvas');
   if(!btn||!stage||!canvas)return;
   var lang=document.documentElement.lang, labels=lang==='ja'?['音：OFF','音：ON','音響を有効にする','音響を無効にする','このブラウザでは音響を利用できません']:lang==='zh-Hant'?['聲音：OFF','聲音：ON','啟用聲音','關閉聲音','此瀏覽器無法使用聲音']:['Sound off','Sound on','Enable sound','Disable sound','Sound unavailable in this browser'];
+  // Native media path for iOS/iPadOS and explicit ?audio=media diagnostics.
+  // PCM is synthesized locally; no network audio files, and no AudioContext.
+  var appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(navigator.userAgent));
+  function nativeSound(){
+    var player=document.createElement('audio'), running=false, generation=0, url=null, timer=null, rareKey='', first=true;
+    var R=Math.random, range=(a,b)=>a+(b-a)*R(), rate=22050, tau=Math.PI*2;
+    var statusLabels=lang==='ja'?['音：起動中','音：ON','音：沈黙','音：再試行','音：OFF']:lang==='zh-Hant'?['聲音：啟動中','聲音：ON','聲音：沉默','聲音：重試','聲音：OFF']:['Sound starting','Sound on','Sound: silence','Sound: retry','Sound off'];
+    player.preload='none';player.setAttribute('playsinline','');player.hidden=true;stage.appendChild(player);
+    function label(i){btn.textContent=statusLabels[i];btn.setAttribute('aria-pressed',String(i===1||i===2));btn.setAttribute('aria-label',i===1||i===2?labels[3]:labels[2]);btn.title=statusLabels[i];}
+    function clearURL(){if(url){URL.revokeObjectURL(url);url=null;}}
+    function stop(error){generation++;running=false;clearTimeout(timer);player.onended=null;player.onplaying=null;player.onerror=null;try{player.pause();player.removeAttribute('src');player.load();}catch(e){}clearURL();label(error?3:4);}
+    function state(){try{return canvas.getAttribute('aria-label')&&window.Worlding?window.Worlding.stateAt(window.Worlding.index):null;}catch(e){return null;}}
+    function field(){
+      var st=state();if(first){first=false;return 'light';}
+      if(st&&st.rare){var key=String(st.seed)+':'+st.index;if(key!==rareKey){rareKey=key;return 'rare';}}
+      var u=R();return u<.25?'subterranean':u<.45?'light':u<.65?'material':u<.66?'rare':'silence';
+    }
+    function wav(kind){
+      var st=state(),tidal=st&&st.tide&&Number.isFinite(st.tide.normalized)?1+.12*(Math.max(0,Math.min(1,st.tide.normalized))-.5):1;
+      var duration=(kind==='silence'?range(10,25):kind==='rare'?range(26,34):range(22,29))*tidal;
+      var n=Math.floor(rate*duration), mix=new Float32Array(n), i,j;
+      function tone(at,d,f,amp,attack,release,drift){
+        var offset=Math.max(0,Math.floor(at*rate)),len=Math.min(n-offset,Math.floor(d*rate)),phase=0,step=tau*f/rate;
+        for(var k=0;k<len;k++){var t=k/rate,e=Math.max(0,Math.min(1,t/attack,(d-t)/release));phase+=step*(1+drift*t/d);mix[offset+k]+=Math.sin(phase)*amp*e;}
+      }
+      function grain(at,d,f,amp){
+        var offset=Math.max(0,Math.floor(at*rate)),len=Math.min(n-offset,Math.floor(d*rate)),z=0,z2=0,a=1-Math.exp(-tau*f/rate),b=1-Math.exp(-tau*f*.35/rate);
+        for(var k=0;k<len;k++){var t=k/rate,e=Math.max(0,Math.min(1,t/.035,(d-t)/.12));z+=a*((R()*2-1)-z);z2+=b*(z-z2);mix[offset+k]+=(z-z2)*amp*e;}
+      }
+      if(kind==='light'){
+        for(var at=.02;at<duration-3;at+=range(3,6)){
+          var f=[330,392,440,523,587,660,784][Math.floor(R()*7)]*range(.99,1.01),d=Math.min(range(3,5),duration-at);
+          tone(at,d,f,.20,.035,d-.05,.001);tone(at,d,f*2.01,.055,.04,d-.05,0);tone(at,d,f*3.18,.019,.035,d-.05,0);
+        }
+      }else if(kind==='subterranean'){
+        var base=range(65,83);[1,1.005,2.002,3.01,4.02].forEach((v,j)=>tone(0,duration,base*v,[.1,.06,.09,.055,.025][j],range(1,3),6,range(-.009,.009)));
+      }else if(kind==='material'){
+        for(var at=.05;at<duration-1;at+=range(.45,1.6))grain(at,range(.15,1),range(300,1900),range(.12,.35));
+        grain(0,duration,360,.075);
+      }else if(kind==='rare'){
+        var base=range(93,116);[1,1.498,2.006,2.99,4.013,5.06,6.02].forEach((v,j)=>tone(j*.7,duration-j*.7,base*v,[.11,.075,.06,.04,.03,.02,.012][j],4+j*.3,10,range(-.004,.004)));
+      }
+      var buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+      function str(off,s){for(var k=0;k<s.length;k++)v.setUint8(off+k,s.charCodeAt(k));}
+      str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true);
+      for(i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.tanh(mix[i]*1.3)*32767),true);
+      return new Blob([buf],{type:'audio/wav'});
+    }
+    function next(){
+      if(!running||document.hidden||stage.hidden){stop(false);return;}
+      var token=++generation,kind=field(),old=url;
+      try{
+        url=URL.createObjectURL(wav(kind));player.src=url;if(old)URL.revokeObjectURL(old);
+        player.muted=false;
+        player.onplaying=function(){if(token!==generation)return;clearTimeout(timer);label(kind==='silence'?2:1);};
+        player.onended=function(){if(running&&token===generation)next();};
+        player.onerror=function(){if(token===generation)stop(true);};
+        // Directly called from the Sound button on first activation; reuse the same media element.
+        label(0);timer=setTimeout(()=>{if(token===generation&&player.currentTime<.05)stop(true);},6500);
+        var p=player.play();if(p&&p.catch)p.catch(()=>{if(token===generation)stop(true);});
+      }catch(e){if(old)URL.revokeObjectURL(old);stop(true);}
+    }
+    btn.addEventListener('click',()=>{
+      if(running){stop(false);return;}
+      if(document.hidden||stage.hidden)return;
+      try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+      running=true;first=true;rareKey='';next();
+    });
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(false);});
+    window.addEventListener('pagehide',()=>stop(false));
+    document.getElementById('w-exit')?.addEventListener('click',()=>stop(false));
+    new MutationObserver(()=>{if(stage.hidden)stop(false);}).observe(stage,{attributes:true,attributeFilter:['hidden']});
+    label(4);
+  }
+  if(appleMobile||new URLSearchParams(location.search).get('audio')==='media'||!(window.AudioContext||window.webkitAudioContext)){nativeSound();return;}
   var AC=window.AudioContext||window.webkitAudioContext, active=null, serial=0, pending=false, lastRare='', rarePending=false;
   var random=Math.random, between=(a,b)=>a+(b-a)*random(), clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   function ui(on){btn.textContent=labels[on?1:0];btn.setAttribute('aria-pressed',String(on));btn.setAttribute('aria-label',labels[on?3:2]);btn.title=labels[on?3:2];}
