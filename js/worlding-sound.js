@@ -4,6 +4,71 @@
   var btn=document.getElementById('w-sound'), stage=document.getElementById('w-stage'), canvas=document.getElementById('w-canvas');
   if(!btn||!stage||!canvas)return;
   var lang=document.documentElement.lang, labels=lang==='ja'?['音：OFF','音：ON','音響を有効にする','音響を無効にする','このブラウザでは音響を利用できません']:lang==='zh-Hant'?['聲音：OFF','聲音：ON','啟用聲音','關閉聲音','此瀏覽器無法使用聲音']:['Sound off','Sound on','Enable sound','Disable sound','Sound unavailable in this browser'];
+  // Granular synthesis: short irregular particles, filtered noise, mineral resonance,
+  // spatial diffusion and silence. Both playback paths use the same sound material.
+  function renderField(kind,st){
+    var R=Math.random,range=(a,b)=>a+(b-a)*R(),rate=22050,tau=Math.PI*2;
+    var tidal=st&&st.tide&&Number.isFinite(st.tide.normalized)?1+.12*(Math.max(0,Math.min(1,st.tide.normalized))-.5):1;
+    var duration=(kind==='silence'?range(10,25):kind==='rare'?range(26,34):range(22,29))*tidal;
+    var n=Math.floor(rate*duration),left=new Float32Array(n),right=new Float32Array(n);
+    if(kind==='silence')return {rate:rate,duration:n/rate,left:left,right:right};
+    var profiles={
+      subterranean:{lo:100,hi:650,noise:.80,density:26,min:.035,max:.22,amp:.13,bed:.018,space:.32},
+      light:{lo:450,hi:2100,noise:.77,density:23,min:.014,max:.105,amp:.115,bed:.010,space:.48},
+      material:{lo:350,hi:3200,noise:.95,density:34,min:.009,max:.085,amp:.16,bed:.012,space:.18},
+      rare:{lo:180,hi:1750,noise:.64,density:32,min:.025,max:.17,amp:.105,bed:.014,space:.58}
+    },p=profiles[kind]||profiles.light;
+    function particle(at,d,f,amp,pan,noise){
+      var offset=Math.max(0,Math.floor(at*rate)),len=Math.min(n-offset,Math.max(1,Math.floor(d*rate)));
+      if(len<2)return;
+      var z=0,z2=0,phase=range(0,tau),phase2=range(0,tau),step=tau*f/rate;
+      var a=1-Math.exp(-tau*Math.min(6000,f*1.8)/rate),b=1-Math.exp(-tau*Math.max(35,f*.48)/rate);
+      var gl=Math.sqrt((1-pan)*.5),gr=Math.sqrt((1+pan)*.5),detune=range(1.23,1.82),bend=range(-.12,.12);
+      var attack=range(.10,.28),release=range(.55,.88);
+      for(var k=0;k<len;k++){
+        var u=k/(len-1),e=Math.min(1,u/attack,(1-u)/release);e=Math.max(0,e);e=e*e*(3-2*e);
+        z+=a*((R()*2-1)-z);z2+=b*(z-z2);
+        phase+=step*(1+bend*u);phase2+=step*detune;
+        var x=((z-z2)*2.5*noise+(Math.sin(phase)*.72+Math.sin(phase2)*.28)*(1-noise))*amp*e;
+        left[offset+k]+=x*gl;right[offset+k]+=x*gr;
+      }
+    }
+    // Diffuse wind/mineral dust, without a continuous pitched oscillator.
+    var z=0,z2=0,z3=0,slow=range(.09,.23),phase=range(0,tau);
+    for(var i=0;i<n;i++){
+      z+=.065*((R()*2-1)-z);z2+=.008*(z-z2);z3+=.12*((R()*2-1)-z3);
+      var breath=.2+.8*Math.pow(.5+.5*Math.sin(i/rate*tau*slow+phase),2),v=(z-z2)*p.bed*breath;
+      left[i]=v+z3*p.bed*.13;right[i]=v-z3*p.bed*.13;
+    }
+    // Clusters with irregular gaps and size distributions, not a clocked beat.
+    var at=.025,center=range(p.lo,p.hi),clusterEnd=0,clusterScale=1;
+    while(at<duration-.25){
+      if(at>=clusterEnd){center=range(p.lo,p.hi);clusterScale=range(.45,1.4);clusterEnd=at+range(.4,2.8);}
+      var d=range(p.min,p.max)*range(.6,1.5),f=Math.max(80,Math.min(4200,center*Math.exp(range(-.9,.9))));
+      var shape=kind==='rare'?Math.pow(Math.sin(Math.PI*at/duration),.8)*.8+.2:1;
+      particle(at,d,f,p.amp*range(.25,1.15)*clusterScale*shape,range(-.85,.85),p.noise);
+      if(R()<.20)particle(at+range(.012,.045),d*range(.5,1.6),f*range(.7,1.35),p.amp*.42,range(-.9,.9),Math.min(.99,p.noise+.08));
+      at+=range(.22,2.15)/p.density/clusterScale;
+      if(at>=clusterEnd&&R()<.48)at+=range(.25,1.6);
+    }
+    // An immediate soft cloud on activation, audible even on a phone speaker.
+    if(kind==='light')for(var j=0;j<20;j++)particle(.035+j*range(.009,.022),range(.045,.18),range(650,1700),range(.08,.18),range(-.65,.65),.84);
+    // A short, non-periodic stereo diffusion tail; attenuated, not metallic.
+    var dryL=left.slice(),dryR=right.slice(),taps=[.041,.073,.119,.181,.263,.397,.613];
+    for(var j=0;j<taps.length;j++){
+      var delay=Math.floor(taps[j]*rate*range(.94,1.06)),gain=p.space*[.42,.31,.23,.17,.11,.075,.045][j];
+      for(var i=delay;i<n;i++){left[i]+=dryR[i-delay]*gain;right[i]+=dryL[i-delay]*gain;}
+    }
+    // Keep headroom, preserve transient dynamics, avoid abrupt field boundaries.
+    var peak=0;
+    for(var i=0;i<n;i++)peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));
+    var scale=Math.min(2.5,.46/Math.max(.001,peak));
+    for(var i=0;i<n;i++){
+      var fade=Math.min(1,i/(rate*.025),(n-1-i)/(rate*.9));
+      left[i]=Math.tanh(left[i]*scale)*fade;right[i]=Math.tanh(right[i]*scale)*fade;
+    }
+    return {rate:rate,duration:n/rate,left:left,right:right};
+  }
   // Native media path for iOS/iPadOS and explicit ?audio=media diagnostics.
   // PCM is synthesized locally; no network audio files, and no AudioContext.
   var appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(navigator.userAgent));
@@ -22,34 +87,13 @@
       var u=R();return u<.25?'subterranean':u<.45?'light':u<.65?'material':u<.66?'rare':'silence';
     }
     function wav(kind){
-      var st=state(),tidal=st&&st.tide&&Number.isFinite(st.tide.normalized)?1+.12*(Math.max(0,Math.min(1,st.tide.normalized))-.5):1;
-      var duration=(kind==='silence'?range(10,25):kind==='rare'?range(26,34):range(22,29))*tidal;
-      var n=Math.floor(rate*duration), mix=new Float32Array(n), i,j;
-      function tone(at,d,f,amp,attack,release,drift){
-        var offset=Math.max(0,Math.floor(at*rate)),len=Math.min(n-offset,Math.floor(d*rate)),phase=0,step=tau*f/rate;
-        for(var k=0;k<len;k++){var t=k/rate,e=Math.max(0,Math.min(1,t/attack,(d-t)/release));phase+=step*(1+drift*t/d);mix[offset+k]+=Math.sin(phase)*amp*e;}
-      }
-      function grain(at,d,f,amp){
-        var offset=Math.max(0,Math.floor(at*rate)),len=Math.min(n-offset,Math.floor(d*rate)),z=0,z2=0,a=1-Math.exp(-tau*f/rate),b=1-Math.exp(-tau*f*.35/rate);
-        for(var k=0;k<len;k++){var t=k/rate,e=Math.max(0,Math.min(1,t/.035,(d-t)/.12));z+=a*((R()*2-1)-z);z2+=b*(z-z2);mix[offset+k]+=(z-z2)*amp*e;}
-      }
-      if(kind==='light'){
-        for(var at=.02;at<duration-3;at+=range(3,6)){
-          var f=[330,392,440,523,587,660,784][Math.floor(R()*7)]*range(.99,1.01),d=Math.min(range(3,5),duration-at);
-          tone(at,d,f,.20,.035,d-.05,.001);tone(at,d,f*2.01,.055,.04,d-.05,0);tone(at,d,f*3.18,.019,.035,d-.05,0);
-        }
-      }else if(kind==='subterranean'){
-        var base=range(65,83);[1,1.005,2.002,3.01,4.02].forEach((v,j)=>tone(0,duration,base*v,[.1,.06,.09,.055,.025][j],range(1,3),6,range(-.009,.009)));
-      }else if(kind==='material'){
-        for(var at=.05;at<duration-1;at+=range(.45,1.6))grain(at,range(.15,1),range(300,1900),range(.12,.35));
-        grain(0,duration,360,.075);
-      }else if(kind==='rare'){
-        var base=range(93,116);[1,1.498,2.006,2.99,4.013,5.06,6.02].forEach((v,j)=>tone(j*.7,duration-j*.7,base*v,[.11,.075,.06,.04,.03,.02,.012][j],4+j*.3,10,range(-.004,.004)));
-      }
-      var buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+      var f=renderField(kind,state()),n=f.left.length,rate=f.rate;
+      var buf=new ArrayBuffer(44+n*4),v=new DataView(buf);
       function str(off,s){for(var k=0;k<s.length;k++)v.setUint8(off+k,s.charCodeAt(k));}
-      str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true);
-      for(i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.tanh(mix[i]*1.3)*32767),true);
+      str(0,'RIFF');v.setUint32(4,36+n*4,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);
+      v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,rate,true);v.setUint32(28,rate*4,true);
+      v.setUint16(32,4,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*4,true);
+      for(var i=0;i<n;i++){v.setInt16(44+i*4,Math.round(f.left[i]*32767),true);v.setInt16(46+i*4,Math.round(f.right[i]*32767),true);}
       return new Blob([buf],{type:'audio/wav'});
     }
     function next(){
@@ -90,34 +134,6 @@
     source.onended=function(){[source].concat(chain).forEach(n=>{try{n.disconnect();}catch(e){}s.nodes.delete(n);});};
     source.stop(end);
   }
-  function envelope(g,t,d,amp,a,r){
-    var p=g.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(amp,t+a);
-    p.setValueAtTime(amp,t+Math.max(a,d-r));p.linearRampToValueAtTime(0,t+d);
-  }
-  function route(s,source,g,pan,filter){
-    var chain=[g];source.connect(g);var tail=g;
-    if(filter){tail.connect(filter);chain.push(filter);tail=filter;}
-    if(s.ctx.createStereoPanner){var p=s.ctx.createStereoPanner();p.pan.value=pan;tail.connect(p);tail=p;chain.push(p);}
-    tail.connect(s.bus);return chain;
-  }
-  function tone(s,t,d,f,amp,pan,a,r,drift,type){
-    var c=s.ctx,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);
-    o.frequency.linearRampToValueAtTime(f*(1+drift),t+d);
-    envelope(g,t,d,amp,a,r);
-    var chain=route(s,o,g,pan);o.start(t);track(s,o,chain,t+d+.03);
-  }
-  function noiseBuffer(s){
-    if(s.noise)return s.noise;
-    var c=s.ctx,b=c.createBuffer(1,Math.ceil(c.sampleRate*2),c.sampleRate),a=b.getChannelData(0),z=0;
-    for(var i=0;i<a.length;i++){z=.82*z+.18*(random()*2-1);a[i]=z;}
-    s.noise=b;return b;
-  }
-  function grain(s,t,d,f,q,amp,pan){
-    var c=s.ctx,o=c.createBufferSource(),g=c.createGain(),b=c.createBiquadFilter();o.buffer=noiseBuffer(s);o.loop=true;
-    b.type='bandpass';b.frequency.setValueAtTime(f,t);b.frequency.linearRampToValueAtTime(f*between(.65,1.5),t+d);b.Q.value=q;
-    envelope(g,t,d,amp,Math.min(.08,d*.3),Math.min(.25,d*.45));
-    var chain=route(s,o,g,pan,b);o.start(t,between(0,1.7));track(s,o,chain,t+d+.03);
-  }
   function currentState(){
     if(!canvas.getAttribute('aria-label')||!window.Worlding)return null;
     try{return window.Worlding.stateAt(window.Worlding.index);}catch(e){return null;}
@@ -127,28 +143,11 @@
     var u=random();return u<.25?'subterranean':u<.45?'light':u<.65?'material':u<.66?'rare':'silence';
   }
   function sound(s,kind){
-    var t=s.ctx.currentTime+.08, d, i, f, at, len, p, b, st=currentState();
-    // The visual and acoustic clocks are independent; tides gently affect duration, not pitch.
-    var tidal=st&&st.tide&&Number.isFinite(st.tide.normalized)?1+.12*(clamp(st.tide.normalized,0,1)-.5):1;
-    if(kind==='subterranean'){
-      d=between(23,35)*tidal;f=between(65,83);
-      [1,1.005,2.002,3.01,4.02].forEach((ratio,j)=>tone(s,t,d,f*ratio,[.12,.075,.075,.045,.025][j],between(-.55,.55),between(1,3),between(5,8),between(-.009,.009)));
-    }else if(kind==='light'){
-      d=between(22,32)*tidal;at=.06;
-      while(at<d-4){f=[330,392,440,523,587,660,784][Math.floor(random()*7)]*between(.985,1.015);len=Math.min(between(3,7),d-at);p=between(-.75,.75);
-        [1,2.01,3.18].forEach((ratio,j)=>tone(s,t+at,len,f*ratio,[.15,.05,.018][j],p,.045,len-.08,between(-.001,.001)));
-        at+=between(3.1,6.8);}
-    }else if(kind==='material'){
-      d=between(21,30)*tidal;at=between(.25,1.4);
-      while(at<d-1.5){len=Math.min(between(.16,1.25),d-at);grain(s,t+at,len,between(260,1900),between(.8,4),between(.06,.22),between(-.85,.85));at+=between(.45,2.1);}
-      for(i=0;i<3;i++)grain(s,t+between(1,5),d-6,between(170,460),.7,.035,between(-.4,.4));
-    }else if(kind==='rare'){
-      d=between(26,36)*tidal;b=between(93,116);
-      [1,1.498,2.006,2.99,4.013,5.06,6.02].forEach((ratio,j)=>{
-        at=j*.8;len=d-at;tone(s,t+at,len,b*ratio,[.09,.064,.043,.031,.023,.014,.009][j],between(-.8,.8),Math.min(7,len*.4),len*.42,between(-.006,.006));
-      });
-    }else d=between(10,25)*tidal;
-    return d;
+    var field=renderField(kind,currentState());
+    if(kind==='silence')return field.duration;
+    var c=s.ctx,b=c.createBuffer(2,field.left.length,field.rate),o=c.createBufferSource(),t=c.currentTime+.04;
+    b.getChannelData(0).set(field.left);b.getChannelData(1).set(field.right);o.buffer=b;o.connect(s.bus);
+    o.start(t);track(s,o,[],t+field.duration+.02);return field.duration;
   }
   function cycle(s){
     if(active!==s||document.hidden||stage.hidden)return;
