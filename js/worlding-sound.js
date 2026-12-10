@@ -56,12 +56,12 @@
     // The visual and acoustic clocks are independent; tides gently affect duration, not pitch.
     var tidal=st&&st.tide&&Number.isFinite(st.tide.normalized)?1+.12*(clamp(st.tide.normalized,0,1)-.5):1;
     if(kind==='subterranean'){
-      d=between(23,35)*tidal;f=between(49,70);
-      [1,1.005,1.5,2.002,3.01].forEach((ratio,j)=>tone(s,t,d,f*ratio,[.12,.075,.045,.028,.018][j],between(-.55,.55),between(3,7),between(5,8),between(-.009,.009)));
+      d=between(23,35)*tidal;f=between(65,83);
+      [1,1.005,2.002,3.01,4.02].forEach((ratio,j)=>tone(s,t,d,f*ratio,[.12,.075,.075,.045,.025][j],between(-.55,.55),between(1,3),between(5,8),between(-.009,.009)));
     }else if(kind==='light'){
-      d=between(22,32)*tidal;at=between(.3,2);
+      d=between(22,32)*tidal;at=.06;
       while(at<d-4){f=[330,392,440,523,587,660,784][Math.floor(random()*7)]*between(.985,1.015);len=Math.min(between(3,7),d-at);p=between(-.75,.75);
-        [1,2.01,3.18].forEach((ratio,j)=>tone(s,t+at,len,f*ratio,[.105,.032,.012][j],p,.045,len-.08,between(-.001,.001)));
+        [1,2.01,3.18].forEach((ratio,j)=>tone(s,t+at,len,f*ratio,[.15,.05,.018][j],p,.045,len-.08,between(-.001,.001)));
         at+=between(3.1,6.8);}
     }else if(kind==='material'){
       d=between(21,30)*tidal;at=between(.25,1.4);
@@ -78,12 +78,13 @@
   function cycle(s){
     if(active!==s||document.hidden||stage.hidden)return;
     if(s.ctx.state!=='running'){disable();return;}
-    var kind=choose(s),d;
+    var kind=s.first?'light':choose(s),d;
+    s.first=false;
     try{d=sound(s,kind);}catch(e){disable();return;}
     s.timer=setTimeout(()=>cycle(s),(d+between(1.6,5))*1000);
   }
   function dispose(s){
-    if(!s)return;clearTimeout(s.timer);
+    if(!s)return;clearTimeout(s.timer);clearTimeout(s.unlockTimer);
     try{var p=s.master.gain,t=s.ctx.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.025);}catch(e){}
     setTimeout(()=>{s.nodes.forEach(n=>{try{if(typeof n.stop==='function')n.stop();}catch(e){}try{n.disconnect();}catch(e){}});s.nodes.clear();try{var p=s.ctx.close();if(p&&p.catch)p.catch(()=>{});}catch(e){}},150);
   }
@@ -92,19 +93,24 @@
   }
   function enable(){
     if(active||pending||document.hidden||stage.hidden)return;
-    var id=++serial,c=null,s=null;pending=true;ui(true);
+    var id=++serial,c=null,s=null;pending=true;ui(false);btn.textContent=lang==='ja'?'音：起動中':lang==='zh-Hant'?'聲音：啟動中':'Sound starting';
     try{
       c=new AC();var bus=c.createGain(),lim=c.createDynamicsCompressor(),master=c.createGain(),hp=c.createBiquadFilter();
       hp.type='highpass';hp.frequency.value=40;hp.Q.value=.707;lim.threshold.value=-22;lim.knee.value=12;lim.ratio.value=8;lim.attack.value=.015;lim.release.value=.35;
-      master.gain.value=.32;bus.connect(hp);hp.connect(lim);lim.connect(master);master.connect(c.destination);
-      s={ctx:c,bus:bus,master:master,nodes:new Set([bus,hp,lim,master]),timer:null,noise:null};
+      master.gain.value=.55;bus.connect(hp);hp.connect(lim);lim.connect(master);master.connect(c.destination);
+      s={ctx:c,bus:bus,master:master,nodes:new Set([bus,hp,lim,master]),timer:null,noise:null,first:true,unlockTimer:null};
       active=s;
+      // Schedule the opening field during the gesture; some mobile browsers
+      // need both resume and source.start to occur within that gesture.
+      var openingDuration=sound(s,'light');s.first=false;
+      s.unlockTimer=setTimeout(()=>{if(id===serial&&pending)disable();},4500);
       // resume is called synchronously inside the user's click (Safari/iOS).
       Promise.resolve(c.resume()).then(()=>{
-        if(id!==serial||active!==s)return;pending=false;
+        if(id!==serial||active!==s)return;pending=false;clearTimeout(s.unlockTimer);
         if(c.state!=='running'||document.hidden||stage.hidden){disable();return;}
+        ui(true);
         var st=currentState();if(st&&st.rare){rarePending=true;lastRare=String(st.seed)+':'+st.index;}
-        cycle(s);
+        s.timer=setTimeout(()=>cycle(s),(openingDuration+between(1.6,5))*1000);
       }).catch(()=>{if(id===serial)disable();});
     }catch(e){if(active===s&&s){disable();}else{if(c)try{c.close();}catch(e2){}pending=false;ui(false);}}
   }
