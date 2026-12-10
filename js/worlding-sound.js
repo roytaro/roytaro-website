@@ -1,0 +1,119 @@
+/* Worlding — autonomous sound field. Original procedural synthesis; no audio files or external dependencies. */
+(function () {
+  'use strict';
+  var btn=document.getElementById('w-sound'), stage=document.getElementById('w-stage'), canvas=document.getElementById('w-canvas');
+  if(!btn||!stage||!canvas)return;
+  var lang=document.documentElement.lang, labels=lang==='ja'?['音：OFF','音：ON','音響を有効にする','音響を無効にする','このブラウザでは音響を利用できません']:lang==='zh-Hant'?['聲音：OFF','聲音：ON','啟用聲音','關閉聲音','此瀏覽器無法使用聲音']:['Sound off','Sound on','Enable sound','Disable sound','Sound unavailable in this browser'];
+  var AC=window.AudioContext||window.webkitAudioContext, active=null, serial=0, pending=false, lastRare='', rarePending=false;
+  var random=Math.random, between=(a,b)=>a+(b-a)*random(), clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+  function ui(on){btn.textContent=labels[on?1:0];btn.setAttribute('aria-pressed',String(on));btn.setAttribute('aria-label',labels[on?3:2]);btn.title=labels[on?3:2];}
+  ui(false);
+  if(!AC){btn.disabled=true;btn.title=labels[4];btn.setAttribute('aria-label',labels[4]);return;}
+  function own(s,node){s.nodes.add(node);return node;}
+  function track(s,source,chain,end){
+    own(s,source);chain.forEach(n=>own(s,n));
+    source.onended=function(){[source].concat(chain).forEach(n=>{try{n.disconnect();}catch(e){}s.nodes.delete(n);});};
+    source.stop(end);
+  }
+  function envelope(g,t,d,amp,a,r){
+    var p=g.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(amp,t+a);
+    p.setValueAtTime(amp,t+Math.max(a,d-r));p.linearRampToValueAtTime(0,t+d);
+  }
+  function route(s,source,g,pan,filter){
+    var chain=[g];source.connect(g);var tail=g;
+    if(filter){tail.connect(filter);chain.push(filter);tail=filter;}
+    if(s.ctx.createStereoPanner){var p=s.ctx.createStereoPanner();p.pan.value=pan;tail.connect(p);tail=p;chain.push(p);}
+    tail.connect(s.bus);return chain;
+  }
+  function tone(s,t,d,f,amp,pan,a,r,drift,type){
+    var c=s.ctx,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+    o.frequency.linearRampToValueAtTime(f*(1+drift),t+d);
+    envelope(g,t,d,amp,a,r);
+    var chain=route(s,o,g,pan);o.start(t);track(s,o,chain,t+d+.03);
+  }
+  function noiseBuffer(s){
+    if(s.noise)return s.noise;
+    var c=s.ctx,b=c.createBuffer(1,Math.ceil(c.sampleRate*2),c.sampleRate),a=b.getChannelData(0),z=0;
+    for(var i=0;i<a.length;i++){z=.82*z+.18*(random()*2-1);a[i]=z;}
+    s.noise=b;return b;
+  }
+  function grain(s,t,d,f,q,amp,pan){
+    var c=s.ctx,o=c.createBufferSource(),g=c.createGain(),b=c.createBiquadFilter();o.buffer=noiseBuffer(s);o.loop=true;
+    b.type='bandpass';b.frequency.setValueAtTime(f,t);b.frequency.linearRampToValueAtTime(f*between(.65,1.5),t+d);b.Q.value=q;
+    envelope(g,t,d,amp,Math.min(.08,d*.3),Math.min(.25,d*.45));
+    var chain=route(s,o,g,pan,b);o.start(t,between(0,1.7));track(s,o,chain,t+d+.03);
+  }
+  function currentState(){
+    if(!canvas.getAttribute('aria-label')||!window.Worlding)return null;
+    try{return window.Worlding.stateAt(window.Worlding.index);}catch(e){return null;}
+  }
+  function choose(s){
+    if(rarePending){rarePending=false;return 'rare';}
+    var u=random();return u<.25?'subterranean':u<.45?'light':u<.65?'material':u<.66?'rare':'silence';
+  }
+  function sound(s,kind){
+    var t=s.ctx.currentTime+.08, d, i, f, at, len, p, b, st=currentState();
+    // The visual and acoustic clocks are independent; tides gently affect duration, not pitch.
+    var tidal=st&&st.tide&&Number.isFinite(st.tide.normalized)?1+.12*(clamp(st.tide.normalized,0,1)-.5):1;
+    if(kind==='subterranean'){
+      d=between(23,35)*tidal;f=between(49,70);
+      [1,1.005,1.5,2.002,3.01].forEach((ratio,j)=>tone(s,t,d,f*ratio,[.12,.075,.045,.028,.018][j],between(-.55,.55),between(3,7),between(5,8),between(-.009,.009)));
+    }else if(kind==='light'){
+      d=between(22,32)*tidal;at=between(.3,2);
+      while(at<d-4){f=[330,392,440,523,587,660,784][Math.floor(random()*7)]*between(.985,1.015);len=Math.min(between(3,7),d-at);p=between(-.75,.75);
+        [1,2.01,3.18].forEach((ratio,j)=>tone(s,t+at,len,f*ratio,[.105,.032,.012][j],p,.045,len-.08,between(-.001,.001)));
+        at+=between(3.1,6.8);}
+    }else if(kind==='material'){
+      d=between(21,30)*tidal;at=between(.25,1.4);
+      while(at<d-1.5){len=Math.min(between(.16,1.25),d-at);grain(s,t+at,len,between(260,1900),between(.8,4),between(.06,.22),between(-.85,.85));at+=between(.45,2.1);}
+      for(i=0;i<3;i++)grain(s,t+between(1,5),d-6,between(170,460),.7,.035,between(-.4,.4));
+    }else if(kind==='rare'){
+      d=between(26,36)*tidal;b=between(93,116);
+      [1,1.498,2.006,2.99,4.013,5.06,6.02].forEach((ratio,j)=>{
+        at=j*.8;len=d-at;tone(s,t+at,len,b*ratio,[.09,.064,.043,.031,.023,.014,.009][j],between(-.8,.8),Math.min(7,len*.4),len*.42,between(-.006,.006));
+      });
+    }else d=between(10,25)*tidal;
+    return d;
+  }
+  function cycle(s){
+    if(active!==s||document.hidden||stage.hidden)return;
+    if(s.ctx.state!=='running'){disable();return;}
+    var kind=choose(s),d;
+    try{d=sound(s,kind);}catch(e){disable();return;}
+    s.timer=setTimeout(()=>cycle(s),(d+between(1.6,5))*1000);
+  }
+  function dispose(s){
+    if(!s)return;clearTimeout(s.timer);
+    try{var p=s.master.gain,t=s.ctx.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.025);}catch(e){}
+    setTimeout(()=>{s.nodes.forEach(n=>{try{if(typeof n.stop==='function')n.stop();}catch(e){}try{n.disconnect();}catch(e){}});s.nodes.clear();try{var p=s.ctx.close();if(p&&p.catch)p.catch(()=>{});}catch(e){}},150);
+  }
+  function disable(){
+    serial++;pending=false;rarePending=false;var s=active;active=null;ui(false);dispose(s);
+  }
+  function enable(){
+    if(active||pending||document.hidden||stage.hidden)return;
+    var id=++serial,c=null,s=null;pending=true;ui(true);
+    try{
+      c=new AC();var bus=c.createGain(),lim=c.createDynamicsCompressor(),master=c.createGain(),hp=c.createBiquadFilter();
+      hp.type='highpass';hp.frequency.value=40;hp.Q.value=.707;lim.threshold.value=-22;lim.knee.value=12;lim.ratio.value=8;lim.attack.value=.015;lim.release.value=.35;
+      master.gain.value=.32;bus.connect(hp);hp.connect(lim);lim.connect(master);master.connect(c.destination);
+      s={ctx:c,bus:bus,master:master,nodes:new Set([bus,hp,lim,master]),timer:null,noise:null};
+      active=s;
+      // resume is called synchronously inside the user's click (Safari/iOS).
+      Promise.resolve(c.resume()).then(()=>{
+        if(id!==serial||active!==s)return;pending=false;
+        if(c.state!=='running'||document.hidden||stage.hidden){disable();return;}
+        var st=currentState();if(st&&st.rare){rarePending=true;lastRare=String(st.seed)+':'+st.index;}
+        cycle(s);
+      }).catch(()=>{if(id===serial)disable();});
+    }catch(e){if(active===s&&s){disable();}else{if(c)try{c.close();}catch(e2){}pending=false;ui(false);}}
+  }
+  btn.addEventListener('click',()=>{if(active||pending)disable();else enable();});
+  new MutationObserver(()=>{
+    if(!active)return;var st=currentState();if(st&&st.rare){var key=String(st.seed)+':'+st.index;if(key!==lastRare){lastRare=key;rarePending=true;}}
+  }).observe(canvas,{attributes:true,attributeFilter:['aria-label']});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)disable();});
+  window.addEventListener('pagehide',disable);
+  document.getElementById('w-exit')?.addEventListener('click',disable);
+  new MutationObserver(()=>{if(stage.hidden)disable();}).observe(stage,{attributes:true,attributeFilter:['hidden']});
+})();
