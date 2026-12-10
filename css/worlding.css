@@ -167,3 +167,14 @@ html[lang="en"] .w-footer .w-controls a {
 }
 
 html:not([lang="zh-Hant"]) .w-law-copy[lang="zh-Hant"],html[lang="zh-Hant"] .w-law-copy:not([lang="zh-Hant"]){display:none}html[lang="zh-Hant"] body{line-height:1.85}#w-lang-zh,#w-lang-en{font-size:.85rem;padding:.35rem .3rem}#w-lang-zh[hidden],#w-lang-en[hidden]{display:none!important}
+
+
+/* Optional sound control; allow the expanded toolbar to wrap on narrow screens. */
+#w-sound[aria-pressed="true"] { opacity: 1; }
+#w-sound:disabled { cursor: default; opacity: .35; }
+@media (max-width: 540px) {
+  html[lang="en"] .w-footer .w-controls { flex-wrap: wrap; }
+  html[lang="en"] .w-info, html[lang="en"] .w-law {
+    bottom: calc(max(1rem, env(safe-area-inset-bottom, 0px)) + 7rem);
+  }
+}
