@@ -25,6 +25,7 @@ function estimate(){
  $('estimate').textContent='推定最大目安 / Estimated size: '+size+' MB · '+(m.length?(m[0].indexOf('mp4')>=0?'MP4':'WebM'):'この形式は未対応 / Unsupported format')+(size>350?' · 大容量：直接保存対応ブラウザが必要 / Direct save required':'');
  }catch(e){$('estimate').textContent=e.message;}
 }
+var initialLang=new URLSearchParams(location.search).get('lang');if(initialLang==='en'||initialLang==='zh-hant')$('language').value='en';else if(initialLang==='ja')$('language').value='ja';
 form.addEventListener('change',estimate);estimate();
 function buffer(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function url(blob){var u=URL.createObjectURL(blob);urls.push(u);return u;}
@@ -128,11 +129,11 @@ async function run(job,o,types){
    progress.value=Math.min(1,elapsed/(o.duration*1000));
    say(clock(elapsed/1000)+' / '+clock(o.duration)+' · State '+(item.index+1)+' · '+Math.round(progress.value*100)+'%');
   }
-  check(job);rec.stop();await stopped;await writes;if(writeFailure)throw writeFailure;
+  check(job);var recordingElapsed=(performance.now()-t0)/1000;rec.stop();await stopped;await writes;if(writeFailure)throw writeFailure;
   if(!bytes)throw Error('録画データが空です / Empty recording.');
   if(writer){await writer.close();writer=null;}
   else{videoLink.href=url(new Blob(chunks,{type:actualMime.split(';')[0]}));videoLink.download=filename+'.'+ext;videoLink.hidden=false;}
-  info={artwork:'Worlding',artist:'Roy Taro',exportedAt:new Date().toISOString(),algorithm:snapshot.version,seed:o.seed,requestedDurationSeconds:o.duration,recordingElapsedSeconds:(performance.now()-t0)/1000,width:o.width,height:o.height,fpsRequested:o.fps,format:actualMime,bytes:bytes,language:o.language,environmentMode:o.mode,environmentSnapshot:snapshot.environment,tideSeries:snapshot.tideSeries,assetSet:snapshot.assetSet,poetryCorpus:snapshot.poemSet,poetrySource:snapshot.poemSource,loadedAssets:snapshot.loadedAssets,firstState:o.first,states:plan,renderedFrameRequests:frameCount,audio:false};
+  info={artwork:'Worlding',artist:'Roy Taro',exportedAt:new Date().toISOString(),algorithm:snapshot.version,seed:o.seed,requestedDurationSeconds:o.duration,recordingElapsedSeconds:recordingElapsed,width:o.width,height:o.height,fpsRequested:o.fps,format:actualMime,bytes:bytes,language:o.language,environmentMode:o.mode,environmentSnapshot:snapshot.environment,tideSeries:snapshot.tideSeries,assetSet:snapshot.assetSet,poetryCorpus:snapshot.poemSet,poetrySource:snapshot.poemSource,loadedAssets:snapshot.loadedAssets,firstState:o.first,states:plan,renderedFrameRequests:frameCount,audio:false};
   metaLink.href=url(new Blob([JSON.stringify(info,null,2)+'\n'],{type:'application/json'}));metaLink.download=filename+'.json';downloads.hidden=false;progress.value=1;
   say((usedDirect?'ファイルを保存しました / Video saved.':'録画完了。映像を保存してください / Recording complete. Save the video.')+' '+ext.toUpperCase()+' · '+Math.round(bytes/1000000)+' MB · '+plan.length+' states');
  }catch(e){
