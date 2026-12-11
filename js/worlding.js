@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.8.0';
+  var ALGORITHM_VERSION = '0.8.1';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'zh-hant' ? 'zh-Hant' : params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -34,7 +34,7 @@
       intro2: "Every image comes from an existing painting or drawing. In English, poems draw on the artist's original English lines and AI-assisted translations of his Japanese poems. The final line is recomposed from this vocabulary and environmental conditions.",
       swipeHint: 'Swipe left on the image to move to the next state.',
       intro3: 'Still images, no sound. A new state appears from time to time; you can pause at any moment.',
-      note: "Composition depends on the window's proportions; the same seed, state and environmental snapshot reproduce the same arrangement at the same proportions and in the same language.",
+      note: "Composition depends on the window's proportions; the same seed, state, environmental snapshot and material/poetry corpus versions reproduce the arrangement at the same proportions and in the same language.",
       seed: 'Seed', state: 'State', algorithm: 'Algorithm', assets: 'Material set', light: 'Light', fragments: 'Visual materials',
       poem: 'Poem', mode: 'Rhythm', none: '—', undated: 'undated',
       modes: { dense: 'dense', sparse: 'sparse', silence: 'silence' },
@@ -48,13 +48,13 @@
       intro2: "画像はすべて既存の絵画やドローイングに由来します。詩の行は作家自身の詩から引用され、最後の一行だけが作家の詩の語彙からプログラムによって生成されます。",
       swipeHint: '画面を左にスワイプすると、次の状態へ移行します。',
       intro3: '静止した画面と、無音。ときどき新しい状態があらわれます。いつでも一時停止できます。',
-      note: '構図は画面の縦横比によって変わります。同じシード・状態番号・環境情報は、同じ縦横比で同じ配置を再現します。',
+      note: '構図は画面の縦横比によって変わります。同じシード・状態番号・環境情報・素材と詩のデータが揃うと、同じ縦横比で同じ配置を再現します。',
       seed: 'シード', state: '状態', algorithm: 'アルゴリズム', assets: '素材セット', light: '光', fragments: '絵画の断片',
       poem: '詩', mode: 'リズム', none: '—', undated: '日付なし',
       modes: { dense: '密', sparse: '疎', silence: '静止' },
       describe: function (s) { return '世界の状態 ' + (s.index + 1) + '。光：' + s.light.label_ja + '。絵画の断片 ' + s.elements.length + '点' + (s.sun ? '、翡翠の太陽があらわれている' : '') + (s.scene&&!s.scene.showPoem?'。詩は現れていない。':'。詩：' + s.poem.lines.join(' / ')); } }
   };
-  UI['zh-Hant'] = {"skip":"跳至內容","langSwitch":"JP","enter":"Enter","back":"返回作品檔案","newState":"下一個","pause":"暫停","resume":"繼續","play":"播放","fullscreen":"全螢幕","exitFull":"離開全螢幕","info":"資訊","exit":"離開","closeLaw":"關閉","copy":"複製此狀態的連結","copied":"已複製。","loading":"正在收集素材…","failed":"無法載入繪畫與素描片段。將以詩與光繼續。","nocanvas":"此瀏覽器無法顯示 Worlding。可在 Works 瀏覽作品。","intro1":"自動生成計畫。Roy Taro 的繪畫與素描片段、詩句在變化的光線下重新結合，每次造訪都會浮現不同的圖像。","intro2":"所有圖像均源自既有繪畫與素描。詩句僅以英文呈現，取自藝術家的英文原句及既有的日文詩歌英文輔助翻譯。最後一行由這些詞彙與環境條件重新組合而成。","swipeHint":"向左滑動畫面，即可前往下一個狀態。","intro3":"靜止的畫面，無聲。新的狀態不時浮現，可隨時暫停。","note":"構圖隨畫面長寬比而變化。相同的種子、狀態編號與環境資訊，在相同長寬比及詩歌語言下可重現相同配置。","seed":"種子","state":"狀態","algorithm":"演算法","assets":"素材組","light":"光","fragments":"視覺素材","poem":"詩","mode":"節奏","none":"—","undated":"日期不詳","modes":{"dense":"密","sparse":"疏","silence":"靜止"}};
+  UI['zh-Hant'] = {"skip":"跳至內容","langSwitch":"JP","enter":"Enter","back":"返回作品檔案","newState":"下一個","pause":"暫停","resume":"繼續","play":"播放","fullscreen":"全螢幕","exitFull":"離開全螢幕","info":"資訊","exit":"離開","closeLaw":"關閉","copy":"複製此狀態的連結","copied":"已複製。","loading":"正在收集素材…","failed":"無法載入繪畫與素描片段。將以詩與光繼續。","nocanvas":"此瀏覽器無法顯示 Worlding。可在 Works 瀏覽作品。","intro1":"自動生成計畫。Roy Taro 的繪畫與素描片段、詩句在變化的光線下重新結合，每次造訪都會浮現不同的圖像。","intro2":"所有圖像均源自既有繪畫與素描。詩句僅以英文呈現，取自藝術家的英文原句及既有的日文詩歌英文輔助翻譯。最後一行由這些詞彙與環境條件重新組合而成。","swipeHint":"向左滑動畫面，即可前往下一個狀態。","intro3":"靜止的畫面，無聲。新的狀態不時浮現，可隨時暫停。","note":"構圖隨畫面長寬比而變化。相同的種子、狀態編號、環境資訊與素材及詩歌語料版本，在相同長寬比及詩歌語言下可重現相同配置。","seed":"種子","state":"狀態","algorithm":"演算法","assets":"素材組","light":"光","fragments":"視覺素材","poem":"詩","mode":"節奏","none":"—","undated":"日期不詳","modes":{"dense":"密","sparse":"疏","silence":"靜止"}};
   UI['zh-Hant'].describe = function(s){return '世界狀態 '+(s.index+1)+'。光：'+s.light.label_en+'。視覺素材 '+s.elements.length+' 件'+(s.scene&&!s.scene.showPoem?'。此狀態沒有詩。':'。詩：'+s.poem.lines.join(' / '));};
   var t = UI[LANG];
   document.documentElement.lang = LANG;
@@ -106,6 +106,81 @@
   /* ------------------------------------------------------------ Library */
   var LIB = { assets: [], lights: [], poems: [], works: {}, images: {}, assetSet: '', loadedImages: 0 };
   function getJSON(path) { return fetch(ROOT + path, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(path); return r.json(); }); }
+  // auto Narrative is the canonical live source; legacy poems are the offline/failure fallback.
+  function archiveText(row) {
+    if (typeof row.text === 'string') return row.text.trim();
+    if (typeof row.html !== 'string') return '';
+    return row.html.replace(/<div\b[^>]*class="wp-block-spacer"[^>]*><\/div>/gi,'')
+      .replace(/<br\s*\/?>/gi,'\n').replace(/<\/(?:p|pre)>[ \t]*\n?/gi,'\n')
+      .replace(/<\/?[^>]+>/g,'').replace(/&nbsp;/gi,' ')
+      .replace(/&#(x[0-9a-f]+|\d+);/gi,function(m,n){
+        var v=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);
+        return v>=0&&v<=0x10ffff?String.fromCodePoint(v):m;
+      }).replace(/&(?:amp|lt|gt|quot|apos);/g,function(m){return {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'"}[m];})
+      .replace(/[\u200b\u200c\u200d\ufeff]/g,'').replace(/^\s*\d{8}(?=\s|$)\s*/,'')
+      .split('\n').map(function(l){return l.replace(/[ \t]+$/,'');}).join('\n').trim();
+  }
+  function poemNorm(s){return s.replace(/[\u200b\u200c\u200d\ufeff]/g,'').replace(/\s+/g,' ').trim();}
+  function poemLanguage(s){
+    var en=s.split('\n').some(isEnglishLine),ja=/[\u3040-\u30ff\u3400-\u9fff]/.test(s);
+    return ja?(en?'ja+en':'ja'):(en?'en':'other');
+  }
+  function archiveCorpus(records,legacy,translations){
+    var old=Object.create(null),seen=Object.create(null),out=[],matching=Object.create(null);
+    legacy.forEach(function(p){old[p.id]=p;});
+    // Three undated fragments were previously catalogued separately, but belong
+    // to the same dated archive groups. Preserve their original attribution.
+    var fragments={'an-20250210':['an-after-20250210'],'an-20240901':['an-after-20240901','an-after-start']};
+    function add(row,id,date,text,sourceId){
+      if(!text.trim()||seen[id])throw new Error('Invalid or duplicate archive poem: '+id);
+      seen[id]=true;
+      var prior=old[id],lang=poemLanguage(text);
+      if(prior&&poemNorm(prior.text)===poemNorm(text))matching[id]=true;
+      out.push({id:id,project:'auto-narrative-1',date:date,text:text,language:lang,
+        source_url:ROOT+'poetry/auto-narrative/#'+sourceId,
+        worlding_enabled:row.worlding_enabled!==false&&(!prior||prior.worlding_enabled!==false),
+        source_kind:'original',permitted_fragments:'line-or-stanza'});
+    }
+    records.forEach(function(row){
+      if(!row||!/^\d{8}$/.test(row.date)||!/^an-\d{8}(?:-\d+)?$/.test(row.id))throw new Error('Invalid archive row');
+      var text=archiveText(row),parts=[],ids=fragments[row.id]||[];
+      // Split only when the archived trailing lines actually match the old fragment.
+      for(var i=ids.length-1;i>=0;i--){
+        var p=old[ids[i]];if(!p)continue;
+        var lines=text.split('\n'),target=p.text.split('\n').map(function(l){return poemNorm(l);}).filter(Boolean);
+        var indexed=lines.map(function(l,j){return {line:poemNorm(l),i:j};}).filter(function(l){return l.line;});
+        var tail=indexed.slice(-target.length);
+        if(target.length&&tail.length===target.length&&tail.every(function(l,j){return l.line===target[j];})){
+          var start=tail[0].i;
+          parts.unshift({id:p.id,text:lines.slice(start).join('\n').trim()});
+          text=lines.slice(0,start).join('\n').trim();
+        }
+      }
+      var d=row.date.slice(0,4)+'-'+row.date.slice(4,6)+'-'+row.date.slice(6);
+      add(row,row.id,d,text,row.id);
+      parts.forEach(function(p){add(row,p.id,null,p.text,row.id);});
+    });
+    // Existing AI translations are valid only for unchanged source text.
+    return {poems:out,translations:(translations||[]).filter(function(t){return matching[t.source_id];})};
+  }
+  function loadArchiveCorpus(legacy,translations) {
+    var dir='poetry/auto-narrative/data/';
+    return getJSON(dir+'index.json').then(function(index){
+      if(!index||index.schema!==1||!Array.isArray(index.years)||!index.years.length||
+        !index.years.every(function(y){return typeof y==='string'&&/^\d{4}$/.test(y);}))throw new Error('Invalid archive index');
+      var years=Array.from(new Set(index.years)).sort().reverse();
+      return Promise.all(years.map(function(y){
+        return getJSON(dir+y+'.json').then(function(rows){
+          if(!Array.isArray(rows)||!rows.every(function(r){return r&&typeof r.date==='string'&&r.date.slice(0,4)===y;}))throw new Error('Invalid archive year '+y);
+          return rows;
+        });
+      }));
+    }).then(function(groups){
+      var corpus=archiveCorpus([].concat.apply([],groups),legacy,translations);
+      if(!corpus.poems.some(function(p){return p.worlding_enabled;}))throw new Error('Empty archive');
+      return corpus;
+    }).catch(function(){return {poems:legacy,translations:translations||[],fallback:true};});
+  }
   // Optical centre of ink on paper, or of local colour boundaries in a painting.
   // The drawing axis uses image proportions so a square thumbnail cannot skew it.
   function materialMark(px, paper, aspect) {
@@ -133,7 +208,11 @@
       .then(function (res) {
         LIB.assets = res[0].assets.filter(function (a) { return a.asset_type === 'painting-fragment' || a.asset_type === 'drawing'; });
         LIB.lights = res[0].light_sources; LIB.assetSet = res[0].asset_set_version;
-        LIB.poems = prepareCorpus(res[1].poems,res[3].translations,POEM_LANG);
+        return loadArchiveCorpus(res[1].poems,res[3].translations).then(function(corpus){
+        LIB.poems = prepareCorpus(corpus.poems,corpus.translations,POEM_LANG);
+        if(!LIB.poems.length) LIB.poems=prepareCorpus(res[1].poems,res[3].translations,POEM_LANG);
+        LIB.poemSet=hash32(JSON.stringify(LIB.poems.map(function(p){return [p.id,p.sourceKind,p.rawText];}))).toString(16);
+        LIB.poemSource=corpus.fallback?'legacy':'auto Narrative';
         res[2].works.forEach(function (w) { LIB.works[w.id] = w; });
         return Promise.all(LIB.assets.map(function (a) {
           return new Promise(function (resolve) {
@@ -143,6 +222,7 @@
             im.src = ROOT + a.file_path;
           });
         }));
+        });
       }).then(function () {
         LIB.assets = LIB.assets.filter(function (a) { return LIB.images[a.id]; }); // only materials that actually loaded
         LIB.assets.forEach(function (a) {
@@ -2034,7 +2114,7 @@
       var w = LIB.works[e.asset.source_work_id]; return w ? (LANG === 'ja' ? w.title_ja : w.title_en) + (w.year ? ' (' + w.year + ')' : '') : (LANG === 'ja' ? e.asset.source_label_ja : e.asset.source_label_en) || e.asset.source_work_id;
     }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var rows = [[t.seed, seed], [t.state, String(index)], [t.light, LANG === 'ja' ? s.light.label_ja : s.light.label_en], [t.mode, t.modes[s.mode]],
-      [t.fragments, titles.join(', ') || t.none], [t.algorithm, ALGORITHM_VERSION], [t.assets, LIB.assetSet]];
+      [t.fragments, titles.join(', ') || t.none], [t.algorithm, ALGORITHM_VERSION], [t.assets, LIB.assetSet], [LANG==='ja'?'詩のデータ':LANG==='zh-Hant'?'詩歌語料':'Poetry corpus',LIB.poemSource+' · '+LIB.poemSet]];
     var ja=LANG==='ja', missing=ja?'未取得・作用なし':'Unavailable — no effect';
     if(s.refinement){var modes={quiet:'純化',distributed:'分散',contrast:'緊張',open:'余白',restrained:'抑制'};rows.push([ja?'造形的洗練':'Painterly refinement',(ja?modes[s.refinement.mode]:s.refinement.mode)+(s.refinement.integration?(ja?' / 素材の統合':' / material integration'):'')]);}
     if(s.rare){poemEl.textContent=s.rare.word||'';rows.push([ja?'稀少現象':'Rare phenomenon',ja?'色彩曼荼羅':'Chromatic mandala']);}
@@ -2202,7 +2282,7 @@
       sizeCanvas(); ctx.fillStyle = '#141B29'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       Promise.all([loadLibrary(),fetchEnvironment()]).then(function () {
         if (!document.fonts || !document.fonts.load) return;
-        var poemText = LIB.poems.map(function(p) { return p.text || JSON.stringify(p); }).join(' ');
+        var poemText = LIB.poems.map(function(p) { return p.rawText || ''; }).join(' ');
         return Promise.race([Promise.all([
           document.fonts.load('300 24px "Inter"', poemText),
           document.fonts.load('300 24px "Noto Sans JP"', poemText)
@@ -2249,7 +2329,7 @@
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
-    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus,
+    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus, archiveCorpus:archiveCorpus, loadArchiveCorpus:loadArchiveCorpus,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, lunarPhase:lunarPhase, lunarField:lunarField, tideField:tideField, tideAt:tideAt, tideRows:tideRows, rareIndex:rareIndex, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
