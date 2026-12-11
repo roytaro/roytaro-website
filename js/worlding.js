@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.7.0';
+  var ALGORITHM_VERSION = '0.8.0';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'zh-hant' ? 'zh-Hant' : params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -106,6 +106,28 @@
   /* ------------------------------------------------------------ Library */
   var LIB = { assets: [], lights: [], poems: [], works: {}, images: {}, assetSet: '', loadedImages: 0 };
   function getJSON(path) { return fetch(ROOT + path, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(path); return r.json(); }); }
+  // Optical centre of ink on paper, or of local colour boundaries in a painting.
+  // The drawing axis uses image proportions so a square thumbnail cannot skew it.
+  function materialMark(px, paper, aspect) {
+    var mass=0, sx=0, sy=0, xx=0, yy=0, xy=0;
+    for (var row=0; row<48; row++) for (var col=0; col<48; col++) {
+      var i=4*(row*48+col), weight=0;
+      if (paper) {
+        weight=Math.max(0, .95-Math.min(px[i]/paper[0],px[i+1]/paper[1],px[i+2]/paper[2]));
+      } else {
+        var left=col ? i-4 : i, above=row ? i-192 : i;
+        for (var k=0;k<3;k++) weight+=Math.abs(px[i+k]-px[left+k])+Math.abs(px[i+k]-px[above+k]);
+      }
+      weight*=px[i+3]/255;
+      var x=(col+.5)/48, y=(row+.5)/48;
+      mass+=weight; sx+=weight*x; sy+=weight*y;
+      xx+=weight*x*x; yy+=weight*y*y; xy+=weight*x*y;
+    }
+    if (!mass) return {x:.5,y:.5,angle:0};
+    sx/=mass; sy/=mass;
+    var vx=(xx/mass-sx*sx)*aspect*aspect, vy=yy/mass-sy*sy;
+    return {x:sx,y:sy,angle:Math.atan2(2*(xy/mass-sx*sy)*aspect,vx-vy)*90/Math.PI};
+  }
   function loadLibrary(onProgress) {
     return Promise.all([getJSON('data/worlding-assets.json'), getJSON('data/poems.json'), getJSON('data/works.json').catch(function () { return { works: [] }; }), POEM_LANG==='en'?getJSON('data/worlding-poems-en.json').catch(function(){return {translations:[]};}):Promise.resolve({translations:[]})])
       .then(function (res) {
@@ -124,11 +146,15 @@
       }).then(function () {
         LIB.assets = LIB.assets.filter(function (a) { return LIB.images[a.id]; }); // only materials that actually loaded
         LIB.assets.forEach(function (a) {
-          if (a.asset_type === 'drawing') {
-            var im = LIB.images[a.id]; a.width = im.naturalWidth; a.height = im.naturalHeight;
-            var c = document.createElement('canvas'); c.width = 48; c.height = 48;
-            var cx = c.getContext('2d'); cx.drawImage(im, 0, 0, 48, 48);
-            var px = cx.getImageData(0, 0, 48, 48).data, bins = {}, edges = 0, n = 0;
+          var im = LIB.images[a.id], c = document.createElement('canvas');
+          c.width = c.height = 48;
+          var cx = c.getContext('2d'); cx.drawImage(im, 0, 0, 48, 48);
+          var px = cx.getImageData(0, 0, 48, 48).data;
+          var drawing = a.asset_type === 'drawing', paper = drawing ? estimatePaper(px) : null;
+          a.mark = materialMark(px, paper, im.naturalWidth / im.naturalHeight);
+          if (drawing) {
+            a.width = im.naturalWidth; a.height = im.naturalHeight;
+            var bins = {}, edges = 0, n = 0;
             for (var i = 0; i < px.length; i += 4) {
               if (px[i+3] < 128) continue;
               var rgb = [px[i], px[i+1], px[i+2]], key = rgb.map(function(v){return Math.min(255, Math.round(v/32)*32).toString(16).padStart(2,'0');}).join('');
@@ -138,13 +164,12 @@
             a.palette = Object.keys(bins).sort(function(x,y){return bins[y]-bins[x];}).slice(0,5).map(function(k){return '#'+k;});
             if (!a.palette.length) a.palette = ['#808080'];
             a.edge_density = n ? edges/(n*765) : 0;
-            a.stroke_angle = 0; // neutral default; no inferred dominant direction
+            a.stroke_angle = a.mark.angle;
           }
           a._hues = a.palette.map(hueOf);
           if (a.asset_type === 'drawing') {
             // Chromatic pigments must differ from the paper itself.
             var chromatic = 0, marked = 0;
-            var paper = estimatePaper(px);
             for (var p = 0; p < px.length; p += 4) {
               if (px[p+3] < 128) continue;
               var deficits = [0,1,2].map(function(k){ return clamp(1-px[p+k]/paper[k],0,1); });
@@ -1102,6 +1127,43 @@
       }
     }
   }
+  function markPosition(e) {
+    var mark=e.asset.mark, a=(e.angle||0)*Math.PI/180;
+    var dx=(mark.x-.5)*(e.drawW||e.w), dy=(mark.y-.5)*(e.drawH||e.h);
+    return {x:e.x+e.w/2+dx*Math.cos(a)-dy*Math.sin(a),
+      y:e.y+e.h/2+dx*Math.sin(a)+dy*Math.cos(a)};
+  }
+  function relateMaterials(s, els) {
+    if (s.scene.primary!=='none' || s.refinement.integration || els.length<2) return;
+    var r=rngFor(s.seed,s.index,'material-interval');
+    var visible=els.filter(function(e){return !e.crop && e.paintState!=='trace' && e.paintState!=='particle-return';});
+    if (visible.length<2) return;
+    var lead=weighted(r,visible,function(e){return .01+materialWeight(e,s);});
+    var partners=visible.filter(function(e){return e!==lead && !e.carried;});
+    if (!partners.length) return;
+    var reply=pick(r,partners), source=markPosition(lead), mark=markPosition(reply);
+    var angle=(lead.asset.stroke_angle+(lead.angle||0))*Math.PI/180;
+    var across=r()<.32, gap=range(r,.045,.22)*Math.min(s.W,1);
+    if (across) angle+=Math.PI/2;
+    var dx=Math.cos(angle), dy=Math.sin(angle);
+    var span=(Math.abs(dx)*(lead.w+reply.w)+Math.abs(dy)*(lead.h+reply.h))/2;
+    var others=els.filter(function(e){return e!==reply;});
+    var best=null, bestCost=Infinity, sign=r()<.5?-1:1;
+    for (var side=0; side<2; side++,sign*=-1) {
+      var tx=source.x+sign*dx*(span+gap), ty=source.y+sign*dy*(span+gap);
+      var trial=Object.assign({},reply);
+      trial.x=clamp(reply.x+tx-mark.x,-.06*reply.w,s.W-.94*reply.w);
+      trial.y=clamp(reply.y+ty-mark.y,-.06*reply.h,1-.94*reply.h);
+      var miss=Math.hypot(trial.x-reply.x+mark.x-tx,trial.y-reply.y+mark.y-ty);
+      if (miss>gap*.75 || voidCost(trial,s.refinement.void)>.20) continue;
+      var cost=compositionCost(trial,others,s,reply)+miss/gap;
+      if (cost<bestCost) {best=trial;bestCost=cost;}
+    }
+    if (!best || bestCost>compositionCost(reply,others,s,reply)+.65) return;
+    reply.x=best.x; reply.y=best.y;
+    var end=markPosition(reply);
+    s.refinement.relation={x:(source.x+end.x)/2,y:(source.y+end.y)/2};
+  }
   function refineVisible(s){
     if(s.scene.primary!=='none')return;
     var p=s.refinement,r=rngFor(s.seed,s.index,'painterly-edges'),ordered=s.displayElements.slice().sort(function(a,b){return materialWeight(b,s)-materialWeight(a,s);});
@@ -1301,6 +1363,7 @@
       else e.ink = inkR() < 0.45 ? '#FFFFFF' : mix('#FFFFFF', s.light.color, range(inkR, 0.08, 0.20));
     });
     refineComposition(s,elements);
+    relateMaterials(s,elements);
     s.elements = elements;
     paintRelations(s,prev);calmMaterials(s);sceneTransfer(s,prev);
     s.displayElements=scenePieces(s,field);rects=s.displayElements.slice();
@@ -1370,6 +1433,14 @@
       var ovp = rects.reduce(function (acc, o) { return acc + overlapArea(pr, o); }, 0) / (tw * th);
       var sc2 = -ovp * 3 - (pr.y + th > 0.86 ? 1 : 0) - field.attraction*goldenDistance(pr.x+tw/2,pr.y+th/2,W,field,1) + r() * 0.08;
       if(s.refinement.void)sc2+=Math.min(1,overlapArea(pr,s.refinement.void)/Math.max(.000001,tw*th))*.30;
+      var interval=s.refinement.relation;
+      if (interval) {
+        // Let a line begin or end near the open interval between the marks.
+        var ex=s.poem.vertical?pr.x+tw:pr.x, ey=pr.y;
+        var fx=s.poem.vertical?ex:ex+tw, fy=s.poem.vertical?ey+th:ey;
+        var distance=Math.min(Math.hypot(ex-interval.x,ey-interval.y),Math.hypot(fx-interval.x,fy-interval.y));
+        sc2+=.38*Math.exp(-distance/(.23*Math.min(W,1)));
+      }
       if (sc2 > bestPS) { bestPS = sc2; bestP = pr; }
     }
     s.poemBox = bestP; s.poemSize = fs; s.poemLineH = lineH;
