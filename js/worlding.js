@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.8.1';
+  var ALGORITHM_VERSION = '0.8.2';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'zh-hant' ? 'zh-Hant' : params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -181,6 +181,33 @@
       return corpus;
     }).catch(function(){return {poems:legacy,translations:translations||[],fallback:true};});
   }
+  // Supplemental author-approved texts, separate from the public auto Narrative archive.
+  // A failure to load this optional file must not interrupt the existing artwork.
+  function mergeRoyPoems(corpus,extra) {
+    var seenIds=new Set(corpus.poems.map(function(p){return p.id;}));
+    function key(s){return poemNorm(s).replace(/[ \u3000]+/g,'');}
+    var known=new Set();
+    corpus.poems.forEach(function(p){
+      if(p.worlding_enabled&&typeof p.text==='string')p.text.split(/\n\s*\n/).forEach(function(s){if(key(s))known.add(key(s));});
+    });
+    var additions=[];
+    (Array.isArray(extra)?extra:[]).forEach(function(p){
+      if(!p||p.author!=='Roy Taro'||p.worlding_enabled!==true||typeof p.id!=='string'||!/^rt-poem-[a-z0-9-]+$/.test(p.id)||
+        typeof p.text!=='string'||typeof p.title!=='string'||seenIds.has(p.id)||
+        /星\s*と\s*太陽|the stars and the sun|stars and sun/i.test(p.title))return;
+      var groups=p.text.split(/\n\s*\n/).map(function(s){
+        return s.split('\n').filter(function(l){
+          if(!l.trim()||/^\s*[*＊]\s*$/.test(l))return false;
+          return !((p.duplicate_languages||[]).indexOf('en')>=0&&isEnglishLine(l));
+        }).join('\n');
+      }).filter(function(s){return s.trim()&&!known.has(key(s));});
+      if(!groups.length)return;
+      groups.forEach(function(s){known.add(key(s));});
+      seenIds.add(p.id);
+      additions.push(Object.assign({},p,{text:groups.join('\n\n'),source_kind:'original',language:poemLanguage(groups.join('\n\n'))}));
+    });
+    return {poems:corpus.poems.concat(additions),translations:corpus.translations,fallback:corpus.fallback,extraCount:additions.length};
+  }
   // Optical centre of ink on paper, or of local colour boundaries in a painting.
   // The drawing axis uses image proportions so a square thumbnail cannot skew it.
   function materialMark(px, paper, aspect) {
@@ -208,11 +235,12 @@
       .then(function (res) {
         LIB.assets = res[0].assets.filter(function (a) { return a.asset_type === 'painting-fragment' || a.asset_type === 'drawing'; });
         LIB.lights = res[0].light_sources; LIB.assetSet = res[0].asset_set_version;
-        return loadArchiveCorpus(res[1].poems,res[3].translations).then(function(corpus){
+        return Promise.all([loadArchiveCorpus(res[1].poems,res[3].translations),getJSON('data/worlding-poems-roy-taro.json').catch(function(){return {poems:[]};})]).then(function(sources){
+        var corpus=mergeRoyPoems(sources[0],sources[1].poems);
         LIB.poems = prepareCorpus(corpus.poems,corpus.translations,POEM_LANG);
         if(!LIB.poems.length) LIB.poems=prepareCorpus(res[1].poems,res[3].translations,POEM_LANG);
         LIB.poemSet=hash32(JSON.stringify(LIB.poems.map(function(p){return [p.id,p.sourceKind,p.rawText];}))).toString(16);
-        LIB.poemSource=corpus.fallback?'legacy':'auto Narrative';
+        LIB.poemSource=(corpus.fallback?'legacy':'auto Narrative')+(corpus.extraCount?' + Roy Taro Poems':'');
         res[2].works.forEach(function (w) { LIB.works[w.id] = w; });
         return Promise.all(LIB.assets.map(function (a) {
           return new Promise(function (resolve) {
@@ -264,7 +292,7 @@
   // Quoted lines are kept intact. Only the final line may be recomposed from attested author vocabulary.
   function preparePoem(p) {
     var stanzas = p.text.split(/\n\s*\n/).map(function (s) { return s.split('\n').filter(function (l) { return l.trim(); }); }).filter(function (s) { return s.length; });
-    return { id: p.id, date: p.date, stanzas: stanzas, source: p.source_url, project: p.project, sourceKind:p.source_kind||'original', rawText:p.text };
+    return { id: p.id, date: p.date, stanzas: stanzas, source: p.source_url, project: p.project, sourceKind:p.source_kind||'original', rawText:p.text, title:p.title||null, vocabularyOnly:p.prose===true };
   }
   function isJa(s) { return /[぀-ヿ一-鿿]/.test(s) && !/[A-Za-z]{3,}/.test(s); }
 
@@ -1301,8 +1329,10 @@
 
     s.refinement=painterProfile(s);
     // Poem selection (line / stanza / whole short poem). Avoid repeating the previous poem.
-    var poems = LIB.poems.filter(function (p) { return !prev || p.id !== prev.poem.id; });
-    if(!poems.length)poems=LIB.poems;
+    var selectable = LIB.poems.filter(function(p){return !p.vocabularyOnly;});
+    if(!selectable.length)selectable=LIB.poems;
+    var poems = selectable.filter(function (p) { return !prev || p.id !== prev.poem.id; });
+    if(!poems.length)poems=selectable;
     var P = selectPoem(r,poems,POEM_LANG), st = pick(r, P.stanzas), lines;
     if (st.length <= 6) lines = st.slice();
     else { var n = 2 + Math.floor(r() * 4), start = Math.floor(r() * (st.length - n + 1)); lines = st.slice(start, start + n); }
@@ -1311,7 +1341,7 @@
     var finalLine=poeticLastLine(seed,index,quoted,sourceLast,prev&&prev.poem.generatedLine,ENV,poemDetails);
     if(finalLine)lines=quoted.concat([finalLine]);
     var chars = lines.join('').length;
-    s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')), generatedLine:finalLine, quotedLines:finalLine?quoted:lines.slice(), sourceKind:P.sourceKind||'original' };
+    s.poem = { id: P.id, date: P.date, lines: lines, source: P.source, ja: isJa(lines.join('')), generatedLine:finalLine, quotedLines:finalLine?quoted:lines.slice(), sourceKind:P.sourceKind||'original', title:P.title||null };
     s.poem.form=poemDetails.mode||null;
     s.poem.spacing=poeticLayout(seed,index,s.poem,ENV,poemDetails);
     s.poem.vertical = s.poem.ja && lines.length <= 6 && Math.max.apply(null, lines.map(function (l) { return l.length; })) <= 16 && r() < 0.55;
@@ -2107,7 +2137,7 @@
     canvas.setAttribute('aria-label', t.describe(s));
     var poemEl = document.getElementById('w-poem-text');
     var shown=s.scene&&!s.scene.showPoem?[]:s.poem.lines.slice();if(s.poem.spacing&&s.poem.spacing.gap>0.55&&shown.length>1)shown.splice(shown.length-1,0,'');
-    poemEl.textContent = shown.length?shown.join('\n') + '\n\n— auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated):(LANG==='zh-Hant'?'此狀態沒有詩。':LANG==='ja'?'この状態では詩は現れません。':'No poem appears in this state.');
+    poemEl.textContent = shown.length?shown.join('\n') + '\n\n— ' + (s.poem.title ? s.poem.title : 'auto Narrative, ' + (s.poem.date ? s.poem.date.replace(/-/g, '') : t.undated)):(LANG==='zh-Hant'?'此狀態沒有詩。':LANG==='ja'?'この状態では詩は現れません。':'No poem appears in this state.');
     if(shown.length&&s.poem.sourceKind==='ai_translation')poemEl.textContent+='\n'+(LANG==='zh-Hant'?'（引用詩句：藝術家日文詩歌的既有 AI 輔助英文翻譯）':'(Quoted lines: AI-assisted English translation of the artist’s Japanese poem)');
     if(shown.length&&s.poem.generatedLine)poemEl.textContent+='\n'+(LANG==='zh-Hant'?'（最後一行：依英文語料與環境條件重新組合）':LANG==='ja'?'（最終行：作家の語彙と環境条件から自動生成）':'(Final line: recomposed from the English corpus and environmental conditions)');
     var titles = s.elements.map(function (e) {
@@ -2329,7 +2359,7 @@
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
   window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
-    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus, archiveCorpus:archiveCorpus, loadArchiveCorpus:loadArchiveCorpus,
+    poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus, archiveCorpus:archiveCorpus, loadArchiveCorpus:loadArchiveCorpus, mergeRoyPoems:mergeRoyPoems,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, lunarPhase:lunarPhase, lunarField:lunarField, tideField:tideField, tideAt:tideAt, tideRows:tideRows, rareIndex:rareIndex, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
 })();
