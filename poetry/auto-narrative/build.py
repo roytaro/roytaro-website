@@ -9,7 +9,8 @@ import re
 root = Path(__file__).resolve().parent
 sections = []
 ids = set()
-for file in sorted((root / "data").glob("*.json"), reverse=True):
+year_files = sorted((f for f in (root / "data").glob("*.json") if re.fullmatch(r"\d{4}", f.stem)), reverse=True)
+for file in year_files:
     year = file.stem
     records = json.loads(file.read_text(encoding="utf-8"))
     articles = []
@@ -28,7 +29,8 @@ if page.count(start) != 1 or page.count(end) != 1:
 before, rest = page.split(start, 1)
 _, after = rest.split(end, 1)
 page = before + start + "\n" + "\n".join(sections) + "\n" + end + after
-links = " ".join(f'<a href="#year-{f.stem}">{f.stem}</a>' for f in sorted((root / "data").glob("*.json"), reverse=True))
+links = " ".join(f'<a href="#year-{f.stem}">{f.stem}</a>' for f in year_files)
 page = re.sub(r'(<nav class="an-years" aria-label="Years">).*?(</nav>)', lambda m: m[1]+links+m[2], page, count=1, flags=re.S)
 path.write_text(page, encoding="utf-8")
-print(f"Rendered {len(ids)} dated entries")
+(root / "data" / "index.json").write_text(json.dumps({"schema": 1, "years": [f.stem for f in year_files]}, indent=2) + "\n", encoding="utf-8")
+print(f"Rendered {len(ids)} dated entries; refreshed Worlding index")
