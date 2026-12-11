@@ -21,7 +21,8 @@
   var LANG = params.get('lang') === 'zh-hant' ? 'zh-Hant' : params.get('lang') === 'ja' ? 'ja' : 'en';
   // The Chinese interface uses the existing English poetry corpus exclusively.
   var POEM_LANG = LANG === 'zh-Hant' ? 'en' : LANG;
-  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var EXPORT_MODE = document.documentElement.hasAttribute('data-worlding-export');
+  var REDUCED = !EXPORT_MODE && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ------------------------------------------------------------ Interface text */
   var UI = {
@@ -63,7 +64,7 @@
   var langLink = document.querySelector('.w-lang');
   if (langLink) { langLink.setAttribute('href', LANG === 'ja' ? '?lang=en' : '?lang=ja'); langLink.setAttribute('lang', LANG === 'ja' ? 'en' : 'ja'); }
   var zhLink=document.getElementById('w-lang-zh'),enLink=document.getElementById('w-lang-en'); if(zhLink)zhLink.hidden=LANG==='zh-Hant'; if(enLink)enLink.hidden=LANG!=='zh-Hant';
-  if(LANG==='zh-Hant'){document.getElementById('w-law-btn').textContent='法則';}
+  if(LANG==='zh-Hant'&&document.getElementById('w-law-btn')){document.getElementById('w-law-btn').textContent='法則';}
   if (LANG === 'ja') document.title = 'Worlding — Roy Taro';
 
   /* ------------------------------------------------------------ Random */
@@ -2020,7 +2021,7 @@
     });
   }
   function drawPoem(ctx, s, U, bg) {
-    var p = s.poem, box = s.poemBox, fs = Math.round(clamp(s.poemSize * U, 10, 28)),offsets=p.spacing?p.spacing.offsets:null;
+    var p = s.poem, box = s.poemBox, scale=EXPORT_MODE?U/1080:1, fs = Math.round(clamp(s.poemSize * U, 10*scale, 28*scale)),offsets=p.spacing?p.spacing.offsets:null;
     var pale=bg?localPale(bg,box.y+box.h/2):s.groundLight;
     var alpha=s.refinement?s.refinement.poemAlpha:.9,ink=pale?rgba('#20211F',alpha):rgba('#E8EEE8',alpha);
     ctx.font = '300 ' + fs + 'px "Inter","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
@@ -2355,10 +2356,38 @@
     ['pointermove', 'pointerdown', 'focusin'].forEach(function (ev) { stage.addEventListener(ev, wake, { passive: true }); });
     window.addEventListener('resize', onResize);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  if (!EXPORT_MODE) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start(); }
+
+  // Exhibition export: use the same generator and renderer without running the interactive UI.
+  // A recording samples live data once; compressed-day mode advances solar time
+  // and model tide where data exists, while holding measured weather inputs fixed.
+  var exportLibraryPromise=null;
+  function exportPrepare(){
+    if(!EXPORT_MODE)return Promise.reject(new Error('Export mode required'));
+    if(!exportLibraryPromise)exportLibraryPromise=loadLibrary().then(function(){
+      if(!LIB.assets.length||!LIB.lights.length||!LIB.poems.length)throw new Error('Worlding materials unavailable');
+      if(!document.fonts||!document.fonts.load)return;
+      var words=LIB.poems.map(function(p){return p.rawText||'';}).join(' ');
+      return Promise.race([Promise.all([document.fonts.load('300 24px "Inter"',words),document.fonts.load('300 24px "Noto Sans JP"',words)]).catch(function(){}),new Promise(function(resolve){setTimeout(resolve,3500);})]);
+    }).catch(function(e){exportLibraryPromise=null;LIB.loadedImages=0;LIB.images={};throw e;});
+    return exportLibraryPromise.then(function(){return fetchEnvironment();}).then(function(){
+      return {environment:JSON.parse(JSON.stringify(ENV)),tideSeries:tideSeries.slice(),assetSet:LIB.assetSet,poemSet:LIB.poemSet,poemSource:LIB.poemSource,loadedAssets:LIB.assets.length,poems:LIB.poems.length,language:POEM_LANG,version:ALGORITHM_VERSION};
+    });
+  }
+  function exportEnvironment(snapshot,mode,fraction){
+    var e=JSON.parse(JSON.stringify(snapshot.environment));
+    if(mode!=='day')return validEnv(e);
+    var origin=e.myogi&&e.myogi.time?e.myogi.time.slice(0,10):myogiTime(Date.now()).slice(0,10);
+    var ms=Date.parse(origin+'T00:00+09:00')+Math.min(1439,Math.max(0,Math.floor(fraction*1440)))*60000;
+    var time=new Date(ms+9*3600000).toISOString().slice(0,16);
+    e.myogi={time:time};
+    if(e.hirono){e.hirono.time=time;e.hirono.is_day=myogiSun(time).altitude>0?1:0;}
+    e.tide=tideAt(snapshot.tideSeries||[],time);
+    return validEnv(e);
+  }
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
-  window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB,
+  window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB, exportPrepare:exportPrepare, exportEnvironment:exportEnvironment, newSeed:newSeed,
     poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus, archiveCorpus:archiveCorpus, loadArchiveCorpus:loadArchiveCorpus, mergeRoyPoems:mergeRoyPoems,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, lunarPhase:lunarPhase, lunarField:lunarField, tideField:tideField, tideAt:tideAt, tideRows:tideRows, rareIndex:rareIndex, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
