@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Email the owner on failed checks, with a GitHub issue fallback. No secrets in reports."""
-import hashlib,json,os,smtplib,ssl,sys,urllib.request,urllib.error
-from email.message import EmailMessage
+"""Maintain a GitHub issue for failed checks, without direct email."""
+import hashlib,json,os,sys,urllib.request,urllib.error
 from pathlib import Path
 repo=os.environ["GITHUB_REPOSITORY"];token=os.environ.get("GH_TOKEN","")
 kind=os.environ.get("CHECK_KIND","Site health")
-recipient="roytaro.art@gmail.com"
 report=Path(sys.argv[1])
 body=report.read_text(encoding="utf-8",errors="replace") if report.exists() else kind+" failed before a report could be generated."
 # Metrics and run IDs are excluded from the deduplication fingerprint.
@@ -29,25 +27,13 @@ def main():
             try:api("/issues/"+str(issue["number"]),"PATCH",{"state":"closed","state_reason":"completed"})
             except Exception as exc:print("Issue close unavailable:",type(exc).__name__)
         return
-    password=os.environ.get("HEALTH_SMTP_PASSWORD","")
-    marker="<!-- health:"+digest+" -->";sent_marker="<!-- email-sent:"+digest+" -->"
+    marker="<!-- health:"+digest+" -->"
     prev=(issue or {}).get("body") or ""
-    sent=sent_marker in prev
-    if password and not sent:
-        try:
-            mail=EmailMessage();mail["From"]=recipient;mail["To"]=recipient;mail["Subject"]="Roy Taro website | "+kind+" — problem detected"
-            mail.set_content(body[:40000]+"\n\n"+run)
-            with smtplib.SMTP_SSL("smtp.gmail.com",465,context=ssl.create_default_context(),timeout=25) as smtp:
-                smtp.login(recipient,password);smtp.send_message(mail)
-            sent=True;print("Email sent to configured owner address.")
-        except Exception as exc:print("Email delivery failed:",type(exc).__name__)
-    elif not password:print("Direct email is not configured. GitHub issue/Actions notification will be used.")
     if token:
-        message=marker+"\n"+(sent_marker+"\n" if sent else "")+stable[:45000]+"\n\n[Workflow run]("+run+")"
+        message=marker+"\n"+stable[:45000]+"\n\n[Workflow run]("+run+")"
         try:
             if issue:
-                if marker not in prev or (sent and sent_marker not in prev):api("/issues/"+str(issue["number"]),"PATCH",{"body":message})
-            else:api("/issues","POST",{"title":title,"body":message,"assignees":[repo.split("/")[0]]})
+                if marker not in prev:api("/issues/"+str(issue["number"]),"PATCH",{"body":message})
+            else:api("/issues","POST",{"title":title,"body":message})
         except Exception as exc:print("Issue notification unavailable:",type(exc).__name__)
-    if not sent:print("::warning::Direct email not verified; configure HEALTH_SMTP_PASSWORD or GitHub failed-workflow email notifications.")
 if __name__=="__main__":main()

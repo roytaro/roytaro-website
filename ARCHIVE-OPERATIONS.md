@@ -15,10 +15,8 @@
 ## 自動健康診断
 毎日 06:23 JST 頃、手動実行時にも検査。内部リンク・画像・日英繁体字のページ対応・作者承認・sitemap・AIアクセス方針・Worlding英語詩条件・JS構文・容量・公開URL応答・外部リンクの明確な404/410を検査する。外部リンクの403などアクセス制限は故障と断定しない。表示速度は通信時間の概測で、Lighthouseや実機の描画性能ではない。レポートは Actions の artifact として14日間保持する。問題時はGitHub Issueを作成または更新する。
 
-## メール通知
-送信先: roytaro.art@gmail.com
-GitHub Actions は Gmail の認証なしには指定アドレスへ直接送れない。Google アカウントの2段階認証を有効にし、利用可能ならアプリパスワードを発行して、GitHub の Settings → Secrets and variables → Actions → New repository secret に HEALTH_SMTP_PASSWORD として登録する。通常のGoogleパスワードは使わない。シークレットをコードやチャットに貼らない。
-このシークレットが設定されると、失敗時に Gmail SMTP から上記アドレスにメール送信を試行する。成功時は送信しない。同一問題については Issue の記録を使って重複メールを抑止する。SMTP未設定・失敗時には GitHub Issue / Actions の通知を利用する。GitHubのアカウント設定でメール通知先を指定し、Actions の失敗のみメール通知する設定も推奨。
+## 保守通知（メール送信なし）
+直接メール送信は廃止。GitHub Issues にチェック種別ごとの未解決問題を作成し、同一内容は重複登録せず、正常復帰時に閉じる。Actions の実行履歴と健康診断レポートは引き続き確認可能。個人アカウントの Actions メール通知は https://github.com/settings/notifications の System → Actions で Email を解除する。Issue のメール通知も必要に応じて個人設定で調整する。保守スクリプトは SMTP シークレットを参照しない。
 
 GitHub Pages の現行公開方式を維持する。Actions による push は自動 Pages ビルドを起動しないため、Pages API への明示的なビルド要求を行う。公開設定が GitHub Actions 方式の場合や API が拒否された場合はワークフローが失敗として報告する。権限や通知設定は実行履歴で確認する。
 
