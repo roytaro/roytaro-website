@@ -214,6 +214,48 @@
       "worlding_enabled": true,
       "source_kind": "original",
       "permitted_fragments": "line-or-stanza"
+    },
+    {
+      "id": "rt-poem-abyss",
+      "title": "淵 / Abyss",
+      "author": "Roy Taro",
+      "project": "roy-taro-poems",
+      "date": null,
+      "source_file": "Abyss 淵.pdf",
+      "pages": "1–3",
+      "text": "光の深淵へ\n星はかすかに\nまなざしを向ける\n\n白い魚が泳ぎ去る\nその先で\n銀色の水辺が\nゆらぐ樹々を\nたたえている\n\n\n水辺は\n遠い日の\n野火が燃える\n平原の姿を\n映し出している\n\n\n太陽から\nはなたれた\n一筋の\n暗い光が\n地表を洗うように\n\n光の深淵へ\n星の火が落ちていく\n\n\n水辺に\n遠い光が\n星から\nこぼれ落ちた\n先祖たちの\nかがり火\nのように\n燃えて\n\n\n1匹の魚が\n銀色の光の群れから離れて\n海へ\nのがれていく\n\n\nThe abyss of light\nThe star has the small gaze to it\n\nA white fish is swimming to the end\nThe sea water gleams like the pure metal\nbecoming the mirror to the dreamt woods\n\nThe water sees the light\nin the oldest days\nhaving fires in the field\n\nThe sun arrow the dark light\nas it pours into the earth\n\nThe abyss of light\nThe star fire\nIt is falling into you\n\nThe water sees the light\ndropped from the distant star\n\nIt burns still in the meadow\nlike our ancestors’ bonfire\n\nA fish swims apart\nto the distant sea\nfrom the silver light of its school",
+      "language": "ja+en",
+      "worlding_enabled": true,
+      "source_kind": "original",
+      "permitted_fragments": "line-or-stanza"
+    },
+    {
+      "id": "rt-poem-mountain-20260713",
+      "title": "山に立ちあがる (20260713)",
+      "author": "Roy Taro",
+      "project": "roy-taro-poems",
+      "date": "2026-07-13",
+      "source_file": "山に立ちあがる.pdf",
+      "pages": "1",
+      "text": "夜の帳がおとずれて\n私たちは走ることをやめた\n\n遠い空が残照をあびて\n星のもえさしのように光芒する\n\n道を照らし出す\n山陵におちた火\n\n遠くへ\n逃れていく\n\n\nWhen the night calls you\nWe stop running upon the sky\n\nThe light begins to alight the doom\nUnder the star burnt like the oldest sun\n\nA star falls above the mountain ridge\nIt illuminates the way of us\n\nTo far\nTo far",
+      "language": "ja+en",
+      "worlding_enabled": true,
+      "source_kind": "original",
+      "permitted_fragments": "line-or-stanza"
+    },
+    {
+      "id": "rt-poem-night-spring",
+      "title": "たゆやかな水 / Night Spring",
+      "author": "Roy Taro",
+      "project": "roy-taro-poems",
+      "date": null,
+      "source_file": "『たゆやかな水』.pdf",
+      "pages": "1–3",
+      "text": "夜\n\n湖畔に火が燃えている\n\n言葉はどこからやってきて\nどこへ逃れていくのだろう\n\nー火は空をこがしながら\n冷たくあかるい光をはなつ\nまるで\nまるくて温かな灰色の月のように\n\n夜を歩む人が\n詩をうたっている\n\n水にふれた言葉たちが\n火に照らされて\n銀色の星たちのもとへ昇ってゆく\n\n時は遠くへ逃れて\n太陽は奇妙な光をはなつ\n\n水はどこからやってきて\nどこへ流れてゆくのだろう\n\n流れを知るものたちは\n冷たい銀の夜を知っている\n\n言葉をいだき\n黒い星を映した泉は\n静かに森にたたずんでいる\n\n\nA night\n\nBonfire flashes in the air\n\nWords are her friends\nWhence are they born\nWhere are they running away to\n\nA fire frames to the sky\nflashing the cold and bright light\nAs it is the round and warm gray of the moon\n\nA lady walking in the night\nSinging a song with her voice\n\nWords in the water\nAlight with the gleam of the fire\nAscends to the sky\nholding the silver stars\n\nTime is current but the nightless voice\nThe strange sun gleams\n\nWater is her fellow\nWhence is it born\nWhere is it running away to\n\nThey know the cold and silver night\n\nIn the night\nA spring\nstills in the woods\nholding the ray of the black star",
+      "language": "ja+en",
+      "worlding_enabled": true,
+      "source_kind": "original",
+      "permitted_fragments": "line-or-stanza"
     }
   ],
   "excluded": [
@@ -236,6 +278,7 @@
     "Individual files take precedence for Ridgeline, Morning Star, The Sea of Rage; collection duplicates not included.",
     "Page 6 English variant retained in source data but excluded from sampling as an alternate version of an-20241023; Japanese version is eligible.",
     "Ruby readings, author signatures, headings and page-layout line wraps excluded from the generated text; asterisks retained in source text as section markers.",
-    "Island Dream 1 is a prose poem. Its paragraph remains intact; no invented line breaks."
+    "Island Dream 1 is a prose poem. Its paragraph remains intact; no invented line breaks.",
+    "Added Abyss, Night Spring and the dated 20260713 mountain poem from individual PDFs. The mountain title follows the filename; its English and Japanese opening stanzas overlap Ridgeline and are deduplicated by the existing runtime merge. Original source text remains stored; headings, signatures and page breaks are not sampled."
   ]
 }
