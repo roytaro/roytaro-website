@@ -2361,9 +2361,11 @@
   // Exhibition export: use the same generator and renderer without running the interactive UI.
   // A recording samples live data once; compressed-day mode advances solar time
   // and model tide where data exists, while holding measured weather inputs fixed.
-  var exportLibraryPromise=null;
-  function exportPrepare(){
+  var exportLibraryPromise=null,exportLibraryLang=null;
+  function exportPrepare(language){
     if(!EXPORT_MODE)return Promise.reject(new Error('Export mode required'));
+    var chosen=language==='ja'?'ja':'en';
+    if(exportLibraryLang!==chosen){POEM_LANG=chosen;exportLibraryLang=chosen;exportLibraryPromise=null;LIB.loadedImages=0;LIB.images={};}
     if(!exportLibraryPromise)exportLibraryPromise=loadLibrary().then(function(){
       if(!LIB.assets.length||!LIB.lights.length||!LIB.poems.length)throw new Error('Worlding materials unavailable');
       if(!document.fonts||!document.fonts.load)return;
