@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja" data-root="../../" data-worlding-export>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Worlding — Exhibition Export</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/worlding.css?v=20261210-silent">
+<link rel="stylesheet" href="export.css?v=1">
+<script defer src="../../js/worlding.js?v=20261211-export"></script>
+<script defer src="export.js?v=1"></script>
+</head>
+<body class="export-body">
+<main class="export-main">
+<header class="export-head"><a href="../">Worlding</a><span>ROY TARO</span></header>
+<h1>Exhibition Export</h1>
+<p class="lead">展示用映像の書き出し / Silent exhibition video</p>
+<p>Worldingの生成法則を使って、操作UIのない無音の映像を作成します。保存後はインターネット接続なしで再生できます。</p>
+<form id="export-form">
+<div class="export-grid">
+<label>上映時間 / Duration<select id="duration"><option value="180">3分 / 3 min</option><option value="600">10分 / 10 min</option><option value="1800">30分 / 30 min</option><option value="3600">60分 / 60 min</option></select></label>
+<label>解像度 / Resolution<select id="resolution"><option value="1920x1080">Full HD — 1920 × 1080</option><option value="1080x1920">Full HD — 縦 / Portrait</option><option value="3840x2160">4K UHD — 3840 × 2160</option><option value="2160x3840">4K UHD — 縦 / Portrait</option><option value="1080x1080">Square — 1080 × 1080</option><option value="1280x720">HD — 1280 × 720</option></select></label>
+<label>環境 / Environment<select id="environment"><option value="fixed">取得時の環境を固定 / Fixed snapshot</option><option value="day">24時間の圧縮 / Compressed day</option></select></label>
+<label>フレームレート / Frame rate<select id="fps"><option value="30">30 fps</option><option value="24">24 fps</option></select></label>
+<label>動画形式 / Format<select id="format"><option value="auto">自動 / Automatic (MP4 preferred)</option><option value="mp4">MP4 (H.264)</option><option value="webm">WebM</option></select></label>
+<label>詩の言語 / Poetry<select id="language"><option value="ja">日本語版（日・英）</option><option value="en">English only</option></select></label>
+<label>シード / Seed<input id="seed" maxlength="16" pattern="[a-zA-Z0-9]{1,16}" autocomplete="off" placeholder="空欄で自動生成 / Random"></label>
+<label>開始状態 / First state<input id="first" type="number" min="0" max="999" value="0" required></label>
+</div>
+<p class="hint" id="estimate"></p>
+<p class="hint">録画中はこのタブを前面に保ち、スリープを無効にしてください。実時間で録画するため、3分の映像には約3分の録画時間が必要です。30分・60分または大容量の映像は直接ファイル保存に対応するデスクトップブラウザを推奨します。</p>
+<p class="hint">24時間圧縮では太陽高度・月相に対応する時刻を進め、取得できた潮位モデルを使用します。風・気圧・降水などは取得時の値を保持します。欠測時は通常のWorldingの代替処理を使用します。</p>
+<div class="actions"><button type="submit" id="record">生成・録画 / Record</button><button type="button" id="cancel" disabled>中止 / Cancel</button></div>
+</form>
+<section aria-label="Recording status" class="status-section">
+<progress id="progress" max="1" value="0"></progress><p id="status" role="status" aria-live="polite">設定を選択してください。</p>
+<canvas id="preview" width="1280" height="720" aria-label="Worlding export preview"></canvas>
+<div class="actions" id="downloads" hidden><a id="video-link" download hidden>映像を保存 / Save video</a><a id="metadata-link" download>生成記録 / Save metadata</a></div>
+</section>
+<footer><a href="../">← Worlding</a><span>© Roy Taro</span></footer>
+</main>
+</body></html>
