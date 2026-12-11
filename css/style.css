@@ -6,8 +6,8 @@
 :root {
   --bg: #FFFFFF;
   --bg-alt: #F2F2EE;
-  --text: #20211F;
-  --muted: #61645F;      /* adjusted from #686B66 for >= 5.5:1 on --bg */
+  --text: #141B29;
+  --muted: var(--text); /* unified archive typography */
   --rule: #DADCD6;
   --jade: #1F6455;       /* adjusted from #236B50 toward the teal-greens sampled from Jade Sun / Cosmo Egg */
   --w-bg: #141B29;
@@ -28,7 +28,7 @@ body {
 html[lang="ja"] body { line-height: 1.9; }
 img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
-a:hover { color: var(--jade); }
+a:hover { color: var(--text); }
 :focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
 h1, h2, h3 { font-weight: 300; margin: 0; }
 p { margin: 0 0 1em; }
@@ -74,7 +74,7 @@ html[lang="ja"] .prose { max-width: 36em; }
 .plain { list-style: none; margin: 0; padding: 0; }
 .plain li { margin: 0 0 0.6rem; }
 .ext a, .more a { text-decoration: none; border-bottom: 1px solid var(--rule); }
-.label { font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--jade); margin: 0 0 0.75rem; }
+.label { font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--text); margin: 0 0 0.75rem; }
 .meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1.5rem; margin: 1.25rem 0 1.75rem; font-size: 0.9375rem; }
 .meta dt { color: var(--muted); }
 .meta dd { margin: 0; }
@@ -94,7 +94,7 @@ html[lang="ja"] .prose { max-width: 36em; }
 .hero-image { grid-column: 1 / span 7; margin: 0; }
 .hero-image img { width: 100%; max-height: 84vh; object-fit: contain; object-position: left bottom; }
 .hero-image figcaption, .fig figcaption { font-size: 0.8125rem; color: var(--muted); margin-top: 0.75rem; }
-.hero-image .sep { color: var(--rule); }
+.hero-image .sep { color: var(--text); }
 .hero-poem { grid-column: 9 / span 4; padding-bottom: 12vh; }
 .poem { font-family: var(--serif); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.9; white-space: pre-wrap; margin: 0; }
 .poem-second { margin-top: 2.25rem; color: var(--muted); font-size: 1rem; }
@@ -264,4 +264,4 @@ strong, b { font-weight: 400; }
 .lang-switch{white-space:nowrap}.lang-switch a+a{margin-left:.25em}@media(max-width:760px){.lang-switch{white-space:normal}}
 
 /* Place-based project archive */
-.project-intro{max-width:46rem;margin-top:1.2rem}.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(2rem,5vw,4rem) var(--col-gap)}.project-card{min-width:0}.project-card h2{font-size:clamp(1.05rem,1.6vw,1.3rem);font-weight:400;margin:0 0 .45rem}.project-card h2 a{text-decoration:none}.project-card h2 a:hover{text-decoration:underline}.project-meta{font-size:.875rem;color:var(--muted,#666);display:block;margin:.35rem 0 .9rem}.project-cover{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;object-position:center;background:var(--bg-alt)}.project-years{display:flex;flex-wrap:wrap;gap:1.1rem;margin:.8rem 0 0;font-size:.9375rem}.project-other{margin-top:clamp(3rem,8vw,6rem)}.project-records{list-style:none;padding:0;margin:0}.project-records li{border-top:1px solid var(--rule);padding:.85rem 0}.project-date{display:inline-block;margin-right:.7rem;font-variant-numeric:tabular-nums}.project-year{scroll-margin-top:2rem;margin-top:2rem}@media(max-width:760px){.project-grid{grid-template-columns:1fr}}
+.project-intro{max-width:46rem;margin-top:1.2rem}.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(2rem,5vw,4rem) var(--col-gap)}.project-card{min-width:0}.project-card h2{font-size:clamp(1.05rem,1.6vw,1.3rem);font-weight:400;margin:0 0 .45rem}.project-card h2 a{text-decoration:none}.project-card h2 a:hover{text-decoration:underline}.project-meta{font-size:.875rem;color:var(--muted,#141B29);display:block;margin:.35rem 0 .9rem}.project-cover{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;object-position:center;background:var(--bg-alt)}.project-years{display:flex;flex-wrap:wrap;gap:1.1rem;margin:.8rem 0 0;font-size:.9375rem}.project-other{margin-top:clamp(3rem,8vw,6rem)}.project-records{list-style:none;padding:0;margin:0}.project-records li{border-top:1px solid var(--rule);padding:.85rem 0}.project-date{display:inline-block;margin-right:.7rem;font-variant-numeric:tabular-nums}.project-year{scroll-margin-top:2rem;margin-top:2rem}@media(max-width:760px){.project-grid{grid-template-columns:1fr}}
