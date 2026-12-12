@@ -63,3 +63,36 @@
 
 /* Projects navigation for existing archive pages. */
 (function(){var nav=document.querySelector(".site-nav");if(!nav||Array.from(nav.querySelectorAll("a")).some(function(a){return a.textContent.trim()==="Projects";}))return;var ex=Array.from(nav.querySelectorAll("a")).find(function(a){return a.textContent.trim()==="Exhibitions";});if(!ex)return;var li=document.createElement("li"),a=document.createElement("a");a.href=ex.getAttribute("href").replace(/exhibitions\/$/,"projects/");a.textContent="Projects";li.appendChild(a);ex.parentElement.after(li);})();
+
+/* Archive navigation and current copyright year. */
+(function () {
+  'use strict';
+  var lang = document.documentElement.lang || 'en';
+  var ja = lang === 'ja', zh = lang.toLowerCase() === 'zh-hant';
+  document.querySelectorAll('footer p, footer').forEach(function(el) {
+    if (!el.querySelector('p') && /^\s*© Roy Taro 2018(?:[–-]\d{4})?\s*$/.test(el.textContent)) el.textContent = '© Roy Taro 2018–' + Math.max(2026,new Date().getFullYear());
+  });
+  document.querySelectorAll('header a[lang="ja"], header a[hreflang="ja"]').forEach(function(a) { if(a.textContent.trim()==='JP') a.textContent='日本語'; });
+  var header = document.querySelector('.site-header');
+  if (!header) return;
+  var nav = header.querySelector('.site-nav'), sw = header.querySelector('.lang-switch');
+  if (!nav || !sw) return;
+  var cv = Array.from(nav.querySelectorAll('a')).find(function(a){return a.textContent.trim()==='CV';});
+  if (!cv) return;
+  var label = ja ? 'メニュー' : zh ? '選單' : 'Menu';
+  nav.id = 'archive-nav'; sw.id = 'archive-languages';
+  var quick = document.createElement('a');
+  quick.className = 'mobile-cv'; quick.href = cv.getAttribute('href'); quick.textContent = 'CV';
+  if (cv.hasAttribute('aria-current')) quick.setAttribute('aria-current','page');
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'archive-menu-toggle'; btn.setAttribute('aria-expanded','false');
+  btn.setAttribute('aria-controls','archive-nav archive-languages'); btn.setAttribute('aria-label',label);
+  btn.innerHTML = '<span aria-hidden="true" class="menu-lines"><span></span><span></span><span></span></span>';
+  header.insertBefore(quick,nav); header.insertBefore(btn,nav);
+  header.classList.add('archive-menu-ready');
+  function setOpen(open) { header.classList.toggle('archive-menu-open',open); btn.setAttribute('aria-expanded',String(open)); }
+  btn.addEventListener('click',function(){setOpen(btn.getAttribute('aria-expanded')!=='true');});
+  header.addEventListener('keydown',function(e){if(e.key==='Escape' && btn.getAttribute('aria-expanded')==='true'){setOpen(false);btn.focus();}});
+  var mq=window.matchMedia('(max-width: 1040px)');
+  if(mq.addEventListener)mq.addEventListener('change',function(){setOpen(false);});
+})();
