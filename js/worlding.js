@@ -2390,7 +2390,7 @@
         pauseBtn.focus({ preventScroll: true }); wake();
       }).catch(function () { statusEl.textContent = t.failed; });
     });
-    function nextState(){if(!readyForSwipe)return;present(index+1,REDUCED);statusEl.textContent='';wake();}
+    function nextState(){if(!readyForSwipe)return;present(index+1,REDUCED||paused);statusEl.textContent='';wake();}
     document.getElementById('w-new').addEventListener('click',nextState);
     bindLeftSwipe(canvas,function(){return readyForSwipe&&!stage.hidden&&info.hidden&&law.hidden;},nextState);
     pauseBtn.addEventListener('click', function () { setPaused(!paused); });
@@ -2408,7 +2408,14 @@
       if (stage.hidden || ev.target.tagName === 'INPUT') return;
       if (!law.hidden && ev.key === 'Escape') { ev.preventDefault(); setLaw(false,true); return; }
       if (!law.hidden && law.contains(ev.target)) return;
-      if (ev.key === 'n' || ev.key === 'N') { nextState(); }
+      if (ev.key === 'ArrowRight') {
+        if (!readyForSwipe || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.isComposing ||
+            (ev.target && (ev.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName))) ||
+            !law.hidden || (!info.hidden && info.contains(ev.target))) return;
+        ev.preventDefault();
+        if (!ev.repeat) nextState();
+      }
+      else if (ev.key === 'n' || ev.key === 'N') { nextState(); }
       else if (ev.key === ' ' && ev.target === document.body) { ev.preventDefault(); setPaused(!paused); }
       else if (ev.key === 'f' || ev.key === 'F') { toggleFull(); }
       else if (ev.key === 'i' || ev.key === 'I') { infoBtn.click(); }
