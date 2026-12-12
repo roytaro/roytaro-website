@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.8.2';
+  var ALGORITHM_VERSION = '0.8.3';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'zh-hant' ? 'zh-Hant' : params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -2020,7 +2020,7 @@
       }
     });
   }
-  function drawPoem(ctx, s, U, bg) {
+  function drawPoem(ctx, s, U, bg, lineOpacity) {
     var p = s.poem, box = s.poemBox, scale=EXPORT_MODE?U/1080:1, fs = Math.round(clamp(s.poemSize * U, 10*scale, 28*scale)),offsets=p.spacing?p.spacing.offsets:null;
     var pale=bg?localPale(bg,box.y+box.h/2):s.groundLight;
     var alpha=s.refinement?s.refinement.poemAlpha:.9,ink=pale?rgba('#20211F',alpha):rgba('#E8EEE8',alpha);
@@ -2033,6 +2033,7 @@
     if (p.vertical) { // columns from right to left
       var x0 = box.x * U + box.w * U - lh;
       p.lines.forEach(function (line, i) {
+        ctx.globalAlpha=lineOpacity?lineOpacity(i):1;if(ctx.globalAlpha<=0)return;
         var x = x0 - (offsets?offsets[i]:i) * lh, y = box.y * U;
         Array.from(line).forEach(function (ch, j) {
           var dx = /[、。，．]/.test(ch) ? fs * 0.55 : 0, dy = /[、。，．]/.test(ch) ? -fs * 0.55 : 0;
@@ -2043,9 +2044,43 @@
       });
     } else {
       ctx.textAlign = 'left';
-      p.lines.forEach(function (line, i) { ctx.fillText(line, box.x * U, box.y * U + (offsets?offsets[i]:i) * lh, Math.max(10, (s.W - box.x - 0.03) * U)); });
+      p.lines.forEach(function (line, i) { ctx.globalAlpha=lineOpacity?lineOpacity(i):1;if(ctx.globalAlpha>0)ctx.fillText(line, box.x * U, box.y * U + (offsets?offsets[i]:i) * lh, Math.max(10, (s.W - box.x - 0.03) * U)); });
     }
     ctx.restore();ctx.shadowBlur = 0;
+  }
+  // Poetry has its own temporal layer: the preceding text sheds lines at
+  // different rates, while the new poem becomes legible much sooner.
+  function hasPoem(s){return !!(s&&!s.rare&&s.poem&&s.poem.lines.length&&(!s.scene||s.scene.showPoem));}
+  function poemOverlap(previous,current){
+    if(REDUCED||!hasPoem(previous)||!hasPoem(current))return 0;
+    return Math.round(range(mulberry32(hash32(String(current.seed)+'|poem-echo|'+current.index)),3000,5000));
+  }
+  function poemEchoAlphas(previous,current,elapsed,duration){
+    var r=mulberry32(hash32(String(current.seed)+'|poem-lines|'+current.index)),n=previous.poem.lines.length;
+    var survivor=Math.floor(r()*n),k=clamp(elapsed/duration,0,1),old=[];
+    for(var i=0;i<n;i++){
+      var end=i===survivor?1:range(r,.42,.75);
+      old.push(Math.pow(Math.max(0,1-k/end),i===survivor?.85:1.45));
+    }
+    var incoming=current.poem.lines.map(function(line,i){
+      var delay=range(r,0,.13),u=clamp((k-delay)/.36,0,1);
+      return u*u*(3-2*u);
+    });
+    return {old:old,incoming:incoming};
+  }
+  function paintPoetry(ctx,previous,current,elapsed,overlap,kind,k,environment){
+    var bg=hironoPalette((environment||ENV).hirono),U=ctx.canvas.height;
+    if(overlap>0&&elapsed<overlap){
+      var alpha=poemEchoAlphas(previous,current,elapsed,overlap);
+      drawPoem(ctx,previous,U,bg,function(i){return alpha.old[i];});
+      drawPoem(ctx,current,U,bg,function(i){return alpha.incoming[i];});
+    }else if(overlap>0||kind==='cut'||k>=1){
+      if(hasPoem(current))drawPoem(ctx,current,U,bg);
+    }else{
+      var e=k*k*(3-2*k),out=kind==='dissolve'?1-e:Math.max(0,1-k*2),inc=kind==='dissolve'?e:Math.max(0,(k-.5)*2);
+      if(hasPoem(previous)&&out>0)drawPoem(ctx,previous,U,bg,function(){return out;});
+      if(hasPoem(current)&&inc>0)drawPoem(ctx,current,U,bg,function(){return inc;});
+    }
   }
   function drawScenePiece(ctx,el,U){
     if(!el.pieceShape){drawFragment(ctx,el,U);return;}
@@ -2075,7 +2110,7 @@
       ctx.fillStyle=rgba(ink,.19);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='300 '+Math.max(10,Math.min(26,Math.round(short*.034)))+'px "Inter","Noto Sans JP","Hiragino Sans",sans-serif';ctx.fillText(m.word,0,0,R*.36);}
     ctx.restore();
   }
-  function render(s, canvas, backgroundBuffer) {
+  function render(s, canvas, backgroundBuffer, omitPoem) {
     var ctx=canvas.getContext('2d'),U=canvas.height,bg=hironoPalette(ENV.hirono);
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     if(s.rare){if(backgroundBuffer){var rb=backgroundBuffer.getContext('2d');rb.globalAlpha=1;rb.globalCompositeOperation='source-over';drawHirono(rb,s,backgroundBuffer,bg);ctx.drawImage(backgroundBuffer,0,0);}else drawHirono(ctx,s,canvas,bg);drawChromaticMandala(ctx,s,canvas,bg);return;}
@@ -2106,12 +2141,12 @@
     drawLines(ctx,s,U,bg);
     if(s.sun&&!s.sun.behind)drawSun(ctx,s,U,bg);
     // Light remains in material selection, ink and the Jade Sun; it no longer recolors Hirono.
-    if(!s.scene||s.scene.showPoem)drawPoem(ctx,s,U,bg);
+    if(!omitPoem&&hasPoem(s))drawPoem(ctx,s,U,bg);
   }
 
   /* ------------------------------------------------------------ Transition + loop */
   var stage, canvas, ctx, bufA, bufB, statusEl, info, infoBtn, pauseBtn, fullBtn, law, lawBtn, lawClose;
-  var seed, index = 0, states = [], fieldW = 1.6, paused = false, hiddenPause = false, holdTimer = null, holdLeft = 0, holdStart = 0, anim = null;
+  var seed, index = 0, states = [], fieldW = 1.6, paused = false, hiddenPause = false, holdTimer = null, holdLeft = 0, holdStart = 0, anim = null, presentedState = null, activeTransition = null;
   function sizeCanvas() {
     var dprMax = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 1.25 : 2;
     var dpr = Math.min(window.devicePixelRatio || 1, dprMax);
@@ -2178,7 +2213,8 @@
     var mt=document.createElement('dt'),md=document.createElement('dd'),ma=document.createElement('a');mt.textContent=LANG==='zh-Hant'?'潮位模型':ja?'潮位モデル':'Tidal model';ma.href='https://open-meteo.com/en/docs/marine-weather-api';ma.target='_blank';ma.rel='noopener noreferrer';ma.textContent='Open-Meteo Marine / Meteo-France SMOC';md.appendChild(ma);md.appendChild(document.createTextNode(LANG==='zh-Hant'?'（EU Copernicus Marine Service Information；沿岸模型估算值，非實測）':ja?'（EU Copernicus Marine Service Information。沿岸の推定値、実測ではない）':' (EU Copernicus Marine Service Information; coastal model estimates, not gauge observations)'));dl.appendChild(mt);dl.appendChild(md);
   }
   function present(i, forceCut) {
-    cancelAnimationFrame(anim); clearTimeout(holdTimer);
+    cancelAnimationFrame(anim); clearTimeout(holdTimer); activeTransition=null;
+    var previous=presentedState;
     if(hironoPending&&i!==index){
       var oldHirono=ENV.hirono;ENV.hirono=hironoPending;hironoPending=null;
       // Replay the deterministic sequence with the new snapshot, so copied links reproduce it.
@@ -2189,39 +2225,65 @@
     if(i!==index&&updateTide())states=[];
     refreshHirono();
     var s = stateAt(i), from = document.createElement('canvas');
-    from.width = canvas.width; from.height = canvas.height; from.getContext('2d').drawImage(canvas, 0, 0);
-    render(s, bufB, bufA);
+    from.width = canvas.width; from.height = canvas.height;
+    from.getContext('2d').drawImage(previous?bufB:canvas,0,0);
+    render(s, bufB, bufA, true);presentedState=s;
     index = i; updateURL(); describe(s);
     document.body.classList.toggle('w-pale', localPale(hironoPalette(ENV.hirono),0.94));
-    var type = forceCut ? 'cut' : s.transition, dur = type === 'dissolve' ? 2400 : 3200, t0 = performance.now(), last = 0;
-    function frame(now) {
-      if (now - last < 32) { anim = requestAnimationFrame(frame); return; } // ~30 fps during transitions only
-      last = now; var k = clamp((now - t0) / dur, 0, 1), e = k * k * (3 - 2 * k);
-      ctx.globalAlpha = 1;
-      if (type === 'dissolve') { ctx.drawImage(from, 0, 0); ctx.globalAlpha = e; ctx.drawImage(bufB, 0, 0); }
-      else { // through the ground: the world withdraws before the next appears
-        if (k < 0.5) { ctx.drawImage(bufA,0,0); ctx.globalAlpha = Math.max(0, 1 - k * 2); ctx.drawImage(from, 0, 0); }
-        else { ctx.drawImage(bufA,0,0); ctx.globalAlpha = (k - 0.5) * 2; ctx.drawImage(bufB, 0, 0); }
-      }
-      ctx.globalAlpha = 1;
-      if (k < 1) anim = requestAnimationFrame(frame); else { ctx.drawImage(bufB, 0, 0); schedule(s.hold); }
+    var type=forceCut?'cut':s.transition, visualDur=type==='cut'?0:type==='dissolve'?2400:3200;
+    var overlap=forceCut?0:poemOverlap(previous,s),dur=Math.max(visualDur,overlap);
+    // Keep the original state cadence: the poem echo runs inside the
+    // beginning of the new state's hold, rather than adding extra time.
+    var remainingHold=Math.max(0,s.hold+visualDur-dur);
+    function settled(){ctx.globalAlpha=1;ctx.drawImage(bufB,0,0);paintPoetry(ctx,null,s,0,0,'cut',1);}
+    if(!dur){settled();schedule(s.hold);return;}
+    var tr={started:performance.now(),pausedAt:null,last:-Infinity,frame:frame};
+    activeTransition=tr;
+    function frame(now){
+      if(activeTransition!==tr||paused||hiddenPause)return;
+      if(now-tr.last<32){anim=requestAnimationFrame(frame);return;}
+      tr.last=now;
+      var elapsed=Math.max(0,now-tr.started),k=visualDur?clamp(elapsed/visualDur,0,1):1,e=k*k*(3-2*k);
+      ctx.globalAlpha=1;
+      if(k>=1||type==='cut')ctx.drawImage(bufB,0,0);
+      else if(type==='dissolve'){ctx.drawImage(from,0,0);ctx.globalAlpha=e;ctx.drawImage(bufB,0,0);}
+      else if(k<.5){ctx.drawImage(bufA,0,0);ctx.globalAlpha=1-k*2;ctx.drawImage(from,0,0);}
+      else{ctx.drawImage(bufA,0,0);ctx.globalAlpha=(k-.5)*2;ctx.drawImage(bufB,0,0);}
+      ctx.globalAlpha=1;paintPoetry(ctx,previous,s,elapsed,overlap,type,k);
+      if(elapsed<dur)anim=requestAnimationFrame(frame);
+      else{activeTransition=null;settled();schedule(remainingHold);}
     }
-    if (type === 'cut') { ctx.drawImage(bufB, 0, 0); schedule(s.hold); } else anim = requestAnimationFrame(frame);
+    if(paused||hiddenPause)tr.pausedAt=performance.now();
+    else anim=requestAnimationFrame(frame);
   }
   function schedule(ms) {
     clearTimeout(holdTimer); holdLeft = ms; holdStart = performance.now();
     if (!paused && !hiddenPause) holdTimer = setTimeout(function () { present(index + 1); }, ms);
   }
+  function freezeClock(){
+    clearTimeout(holdTimer);cancelAnimationFrame(anim);
+    if(activeTransition){
+      if(activeTransition.pausedAt===null)activeTransition.pausedAt=performance.now();
+    }else holdLeft=Math.max(0,holdLeft-(performance.now()-holdStart));
+  }
+  function resumeClock(){
+    if(paused||hiddenPause)return;
+    if(activeTransition){
+      var tr=activeTransition;
+      if(tr.pausedAt!==null){tr.started+=performance.now()-tr.pausedAt;tr.pausedAt=null;}
+      tr.last=-Infinity;anim=requestAnimationFrame(tr.frame);
+    }else schedule(Math.max(holdLeft,1500));
+  }
   function setPaused(p) {
+    if(p&&!paused&&!hiddenPause)freezeClock();
     paused = p; pauseBtn.setAttribute('aria-pressed', p ? 'true' : 'false');
     pauseBtn.textContent = p ? (REDUCED && index === 0 && !pauseBtn._played ? t.play : t.resume) : t.pause;
-    if (p) { clearTimeout(holdTimer); holdLeft = Math.max(0, holdLeft - (performance.now() - holdStart)); }
-    else { pauseBtn._played = true; schedule(Math.max(holdLeft, 1500)); }
+    if(!p){pauseBtn._played=true;resumeClock();}
   }
   document.addEventListener('visibilitychange', function () {
-    if (!stage || stage.hidden) return;
-    if (document.hidden) { hiddenPause = true; clearTimeout(holdTimer); cancelAnimationFrame(anim); holdLeft = Math.max(0, holdLeft - (performance.now() - holdStart)); }
-    else { hiddenPause = false; ctx.drawImage(bufB, 0, 0); if (!paused) schedule(Math.max(holdLeft, 1500)); }
+    if (!stage || stage.hidden || !presentedState) return;
+    if(document.hidden){if(!paused&&!hiddenPause)freezeClock();hiddenPause=true;}
+    else{hiddenPause=false;resumeClock();}
   });
 
   /* ------------------------------------------------------------ Interface */
@@ -2389,7 +2451,7 @@
   }
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
-  window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, library: LIB, exportPrepare:exportPrepare, exportEnvironment:exportEnvironment, newSeed:newSeed,
+  window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, poemOverlap:poemOverlap, poemEchoAlphas:poemEchoAlphas, paintPoetry:paintPoetry, library: LIB, exportPrepare:exportPrepare, exportEnvironment:exportEnvironment, newSeed:newSeed,
     poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus, archiveCorpus:archiveCorpus, loadArchiveCorpus:loadArchiveCorpus, mergeRoyPoems:mergeRoyPoems,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, lunarPhase:lunarPhase, lunarField:lunarField, tideField:tideField, tideAt:tideAt, tideRows:tideRows, rareIndex:rareIndex, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
