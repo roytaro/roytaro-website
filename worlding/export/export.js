@@ -59,7 +59,8 @@ function scheduleStates(engine,o,snapshot){
   var s=engine.generate(o.seed,o.first+list.length,prev,o.width/o.height);
   var transition=list.length&&s.transition!=='cut'?(s.transition==='dissolve'?2400:3200):0;
   var end=Math.min(o.duration*1000,offset+transition+Math.max(1000,Number(s.hold)||15000));
-  list.push({index:s.index,start:offset,end:end,transition:transition,kind:transition?s.transition:'cut',environment:env,poem:{id:s.poem.id,title:s.poem.title||null,date:s.poem.date||null,lines:s.poem.lines,generatedLine:s.poem.generatedLine||null},rare:!!s.rare});
+  var overlap=list.length?engine.poemOverlap(prev,s):0;
+  list.push({index:s.index,start:offset,end:end,transition:transition,poemOverlap:overlap,kind:transition?s.transition:'cut',environment:env,poem:{id:s.poem.id,title:s.poem.title||null,date:s.poem.date||null,lines:s.poem.lines,generatedLine:s.poem.generatedLine||null},rare:!!s.rare});
   prev=s;offset=end;
  }
  return list;
@@ -87,9 +88,10 @@ async function run(job,o,types){
   function drawState(i,target){
     var item=plan[i];Worlding.setEnvironmentForTest(item.environment);
     prior=Worlding.generate(o.seed,item.index,prior,o.width/o.height);
-    Worlding.render(prior,target,ground);
+    Worlding.render(prior,target,ground,true);return prior;
   }
-  drawState(0,a);composite(null,a,ground,'cut',1);
+  var currentState=drawState(0,a),previousState=null,nextState=null;
+  composite(null,a,ground,'cut',1);Worlding.paintPoetry(ctx,null,currentState,0,0,'cut',1,plan[0].environment);
   stream=canvas.captureStream(o.fps);
   if(!stream.getVideoTracks().length)throw Error('Canvas capture unavailable.');
   rec=makeRecorder(stream,types,o.bps);
@@ -108,7 +110,7 @@ async function run(job,o,types){
   stopped.catch(function(){});
   rec.start(1000);started=true;
   var t0=performance.now(),lastDraw=-Infinity,pos=0,nextReady=false,frameCount=0;
-  function prepareNext(){if(pos+1<plan.length&&!nextReady){drawState(pos+1,b);nextReady=true;}}
+  function prepareNext(){if(pos+1<plan.length&&!nextReady){nextState=drawState(pos+1,b);nextReady=true;}}
   // Prepare the second state while the first holds. Only three full-size buffers
   // are retained, regardless of recording length.
   while(true){
@@ -117,15 +119,16 @@ async function run(job,o,types){
    if(rec.state!=='recording')throw Error('録画が停止しました / Encoder stopped.');
    var elapsed=now-t0;if(elapsed>=o.duration*1000)break;
    while(pos+1<plan.length&&elapsed>=plan[pos+1].start){
-     prepareNext();var swap=a;a=b;b=swap;pos++;nextReady=false;
+     prepareNext();var swap=a;a=b;b=swap;previousState=currentState;currentState=nextState;nextState=null;pos++;nextReady=false;
      // Do not overwrite the previous frame or the transition ground until transition ends.
    }
    var item=plan[pos],k=item.transition?Math.min(1,Math.max(0,(elapsed-item.start)/item.transition)):1;
    if(now-lastDraw>=1000/o.fps*.85){
-    composite(pos?b:null,a,ground,item.kind,k);lastDraw=now;frameCount++;
+    composite(pos?b:null,a,ground,item.kind,k);
+    Worlding.paintPoetry(ctx,previousState,currentState,elapsed-item.start,item.poemOverlap,item.kind,k,item.environment);lastDraw=now;frameCount++;
    }
    // Render the following state only once the current transition is complete.
-   if(k>=1&&pos+1<plan.length&&!nextReady)prepareNext();
+   if(k>=1&&elapsed-item.start>=item.poemOverlap&&pos+1<plan.length&&!nextReady)prepareNext();
    progress.value=Math.min(1,elapsed/(o.duration*1000));
    say(clock(elapsed/1000)+' / '+clock(o.duration)+' · State '+(item.index+1)+' · '+Math.round(progress.value*100)+'%');
   }
