@@ -26,7 +26,7 @@
 
   /* ------------------------------------------------------------ Interface text */
   var UI = {
-    en: { skip: 'Skip to content', langSwitch: 'JP', enter: 'Enter', back: 'Return to the archive', newState: 'New',
+    en: { skip: 'Skip to content', langSwitch: '日本語', enter: 'Enter', back: 'Return to the archive', newState: 'New',
       pause: 'Pause', resume: 'Resume', play: 'Play', fullscreen: 'Full screen', exitFull: 'Exit full screen', info: 'Info', exit: 'Exit', closeLaw: 'Close',
       copy: 'Copy link to this state', copied: 'Copied.', loading: 'Gathering materials…',
       failed: 'The visual materials could not be loaded. The poems and light remain.',
@@ -55,7 +55,7 @@
       modes: { dense: '密', sparse: '疎', silence: '静止' },
       describe: function (s) { return '世界の状態 ' + (s.index + 1) + '。光：' + s.light.label_ja + '。絵画の断片 ' + s.elements.length + '点' + (s.sun ? '、翡翠の太陽があらわれている' : '') + (s.scene&&!s.scene.showPoem?'。詩は現れていない。':'。詩：' + s.poem.lines.join(' / ')); } }
   };
-  UI['zh-Hant'] = {"skip":"跳至內容","langSwitch":"JP","enter":"Enter","back":"返回作品檔案","newState":"下一個","pause":"暫停","resume":"繼續","play":"播放","fullscreen":"全螢幕","exitFull":"離開全螢幕","info":"資訊","exit":"離開","closeLaw":"關閉","copy":"複製此狀態的連結","copied":"已複製。","loading":"正在收集素材…","failed":"無法載入繪畫與素描片段。將以詩與光繼續。","nocanvas":"此瀏覽器無法顯示 Worlding。可在 Works 瀏覽作品。","intro1":"自動生成計畫。Roy Taro 的繪畫與素描片段、詩句在變化的光線下重新結合，每次造訪都會浮現不同的圖像。","intro2":"所有圖像均源自既有繪畫與素描。詩句僅以英文呈現，取自藝術家的英文原句及既有的日文詩歌英文輔助翻譯。最後一行由這些詞彙與環境條件重新組合而成。","swipeHint":"向左滑動畫面，即可前往下一個狀態。","intro3":"靜止的畫面，無聲。新的狀態不時浮現，可隨時暫停。","note":"構圖隨畫面長寬比而變化。相同的種子、狀態編號、環境資訊與素材及詩歌語料版本，在相同長寬比及詩歌語言下可重現相同配置。","seed":"種子","state":"狀態","algorithm":"演算法","assets":"素材組","light":"光","fragments":"視覺素材","poem":"詩","mode":"節奏","none":"—","undated":"日期不詳","modes":{"dense":"密","sparse":"疏","silence":"靜止"}};
+  UI['zh-Hant'] = {"skip":"跳至內容","langSwitch":"日本語","enter":"Enter","back":"返回作品檔案","newState":"下一個","pause":"暫停","resume":"繼續","play":"播放","fullscreen":"全螢幕","exitFull":"離開全螢幕","info":"資訊","exit":"離開","closeLaw":"關閉","copy":"複製此狀態的連結","copied":"已複製。","loading":"正在收集素材…","failed":"無法載入繪畫與素描片段。將以詩與光繼續。","nocanvas":"此瀏覽器無法顯示 Worlding。可在 Works 瀏覽作品。","intro1":"自動生成計畫。Roy Taro 的繪畫與素描片段、詩句在變化的光線下重新結合，每次造訪都會浮現不同的圖像。","intro2":"所有圖像均源自既有繪畫與素描。詩句僅以英文呈現，取自藝術家的英文原句及既有的日文詩歌英文輔助翻譯。最後一行由這些詞彙與環境條件重新組合而成。","swipeHint":"向左滑動畫面，即可前往下一個狀態。","intro3":"靜止的畫面，無聲。新的狀態不時浮現，可隨時暫停。","note":"構圖隨畫面長寬比而變化。相同的種子、狀態編號、環境資訊與素材及詩歌語料版本，在相同長寬比及詩歌語言下可重現相同配置。","seed":"種子","state":"狀態","algorithm":"演算法","assets":"素材組","light":"光","fragments":"視覺素材","poem":"詩","mode":"節奏","none":"—","undated":"日期不詳","modes":{"dense":"密","sparse":"疏","silence":"靜止"}};
   UI['zh-Hant'].describe = function(s){return '世界狀態 '+(s.index+1)+'。光：'+s.light.label_en+'。視覺素材 '+s.elements.length+' 件'+(s.scene&&!s.scene.showPoem?'。此狀態沒有詩。':'。詩：'+s.poem.lines.join(' / '));};
   var t = UI[LANG];
   document.documentElement.lang = LANG;
