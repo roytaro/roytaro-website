@@ -2404,18 +2404,30 @@
       var done = function () { document.getElementById('w-copied').textContent = t.copied; };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt('', url); }); else prompt('', url);
     });
+    // Capture arrow navigation before the browser or a focused toolbar
+    // button can consume it. Safari may report the legacy key identifier.
+    function onRightArrow(ev){
+      if(!(ev.key==='ArrowRight'||ev.key==='Right'||ev.code==='ArrowRight'||ev.keyCode===39))return;
+      if(stage.hidden||!readyForSwipe||ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.isComposing)return;
+      var target=ev.target;
+      if(target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))return;
+      ev.preventDefault();ev.stopPropagation();
+      if(!ev.repeat)nextState();
+    }
+    window.addEventListener('keydown',onRightArrow,true);
+    // Restore document focus after native fullscreen entry/exit and after
+    // clicking the artwork, without scrolling or interfering with toolbar clicks.
+    stage.tabIndex=-1;
+    function focusWorld(){if(!stage.hidden&&readyForSwipe){try{stage.focus({preventScroll:true});}catch(e){stage.focus();}}}
+    canvas.addEventListener('click',focusWorld);
+    ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){
+      document.addEventListener(ev,focusWorld);
+    });
     document.addEventListener('keydown', function (ev) {
       if (stage.hidden || ev.target.tagName === 'INPUT') return;
       if (!law.hidden && ev.key === 'Escape') { ev.preventDefault(); setLaw(false,true); return; }
       if (!law.hidden && law.contains(ev.target)) return;
-      if (ev.key === 'ArrowRight') {
-        if (!readyForSwipe || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.isComposing ||
-            (ev.target && (ev.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName))) ||
-            !law.hidden || (!info.hidden && info.contains(ev.target))) return;
-        ev.preventDefault();
-        if (!ev.repeat) nextState();
-      }
-      else if (ev.key === 'n' || ev.key === 'N') { nextState(); }
+      if (ev.key === 'n' || ev.key === 'N') { nextState(); }
       else if (ev.key === ' ' && ev.target === document.body) { ev.preventDefault(); setPaused(!paused); }
       else if (ev.key === 'f' || ev.key === 'F') { toggleFull(); }
       else if (ev.key === 'i' || ev.key === 'I') { infoBtn.click(); }
