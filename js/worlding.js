@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var ALGORITHM_VERSION = '0.8.3';
+  var ALGORITHM_VERSION = '0.8.4';
   var ROOT = document.documentElement.getAttribute('data-root') || '../';
   var params = new URLSearchParams(location.search);
   var LANG = params.get('lang') === 'zh-hant' ? 'zh-Hant' : params.get('lang') === 'ja' ? 'ja' : 'en';
@@ -1552,6 +1552,12 @@
         var distance=Math.min(Math.hypot(ex-interval.x,ey-interval.y),Math.hypot(fx-interval.x,fy-interval.y));
         sc2+=.38*Math.exp(-distance/(.23*Math.min(W,1)));
       }
+      // Preserve the earlier poem's negative space during a poetic echo.
+      if(hasPoem(prev)&&s.scene.showPoem){
+        var ppb=prev.poemBox,pad=Math.max(fs,prev.poemSize)*.7;
+        var reserve={x:ppb.x-pad,y:ppb.y-pad,w:ppb.w+pad*2,h:ppb.h+pad*2};
+        sc2-=12*overlapArea(pr,reserve)/Math.max(.000001,tw*th);
+      }
       if (sc2 > bestPS) { bestPS = sc2; bestP = pr; }
     }
     s.poemBox = bestP; s.poemSize = fs; s.poemLineH = lineH;
@@ -2020,33 +2026,97 @@
       }
     });
   }
-  function drawPoem(ctx, s, U, bg, lineOpacity) {
-    var p = s.poem, box = s.poemBox, scale=EXPORT_MODE?U/1080:1, fs = Math.round(clamp(s.poemSize * U, 10*scale, 28*scale)),offsets=p.spacing?p.spacing.offsets:null;
+  // Editorial readings for selected difficult/ambiguous words in Roy Taro's
+  // Japanese corpus. Longest match first; do not guess unknown kanji readings.
+  var POEM_RUBY={
+    '廃墟':'はいきょ','草木':'そうぼく','火焔':'かえん','火焔樹':'かえんじゅ','繭':'まゆ','流星':'りゅうせい',
+    '蒼穹':'そうきゅう','翡翠':'ひすい','残響':'ざんきょう','無慈悲':'むじひ','遊星':'ゆうせい','彼方':'かなた','陽光':'ようこう','山影':'やまかげ','星影':'ほしかげ','胎動':'たいどう','啓示':'けいじ','木立':'こだち','樹上':'じゅじょう','洞窟':'どうくつ','無辺':'むへん','精霊':'せいれい','慟哭':'どうこく','稜線':'りょうせん','残照':'ざんしょう','岩肌':'いわはだ','白雪':'はくせつ','真昼':'まひる','波柱':'なみばしら','天蓋':'てんがい','稲妻':'いなずま','深淵':'しんえん','野火':'のび','光芒':'こうぼう','山陵':'さんりょう','湖畔':'こはん','舟首':'ふなしゅ','倒木':'とうぼく','鈍色':'にびいろ','真珠':'しんじゅ','絨毯':'じゅうたん','地衣':'ちい','白鷺':'しらさぎ','皓皓':'こうこう','光暈':'こううん','朱色':'しゅいろ','蝋燭':'ろうそく','小径':'こみち','繁茂':'はんも','暮色':'ぼしょく','波涛':'はとう','螺旋':'らせん','岩棚':'いわだな','外縁':'がいえん','円環':'えんかん','胎内':'たいない','網膜':'もうまく','明滅':'めいめつ','一隻':'いっせき','轟音':'ごうおん','虹彩':'こうさい','燎原':'りょうげん','金木犀':'きんもくせい','木犀':'もくせい','緋色':'ひいろ','僧侶':'そうりょ','水脈':'すいみゃく','巫女':'みこ','淵':'ふち','渦':'うず','雫':'しずく','霞':'かすみ','靄':'もや','暁':'あかつき','黄昏':'たそがれ','薄明':'はくめい','黎明':'れいめい','静謐':'せいひつ','漆黒':'しっこく','群青':'ぐんじょう','紺碧':'こんぺき','琥珀':'こはく','瑠璃':'るり','礫':'れき','珊瑚':'さんご','苔':'こけ','羊歯':'しだ','棘':'とげ','樹皮':'じゅひ','樹冠':'じゅかん','樹海':'じゅかい','潮汐':'ちょうせき','水面':'すいめん','水底':'みなそこ','海原':'うなばら','波紋':'はもん','堆積':'たいせき','浸食':'しんしょく','侵食':'しんしょく','渓流':'けいりゅう','地層':'ちそう','砂礫':'されき','火口':'かこう','熔岩':'ようがん','溶岩':'ようがん','燐光':'りんこう','燭光':'しょっこう','陽炎':'かげろう','蜃気楼':'しんきろう','彗星':'すいせい','惑星':'わくせい','星雲':'せいうん','天球':'てんきゅう','虚空':'こくう','輪廻':'りんね','刹那':'せつな','寂寥':'せきりょう','憧憬':'しょうけい','憂鬱':'ゆううつ','彷徨':'ほうこう','邂逅':'かいこう','余韻':'よいん','残滓':'ざんし','痕跡':'こんせき','空隙':'くうげき','欠片':'かけら','断崖':'だんがい','峡谷':'きょうこく','樹氷':'じゅひょう','霧氷':'むひょう','雪解':'ゆきどけ','雪原':'せつげん','白夜':'びゃくや','極光':'きょっこう','露草':'つゆくさ','睡蓮':'すいれん','紫陽花':'あじさい','椿':'つばき','楓':'かえで','欅':'けやき','梢':'こずえ','鴉':'からす','鷺':'さぎ','鷗':'かもめ','鴎':'かもめ','鷲':'わし','鷹':'たか','蝶':'ちょう','蛹':'さなぎ','蛍':'ほたる','蝉':'せみ','蜻蛉':'とんぼ','翅':'はね','翼':'つばさ','鱗':'うろこ','鱗片':'りんぺん','貝殻':'かいがら','骸骨':'がいこつ','亡骸':'なきがら','産声':'うぶごえ','祈祷':'きとう','祭祀':'さいし','曼荼羅':'まんだら','菩薩':'ぼさつ','仄暗':'ほのぐら','仄か':'ほのか','儚':'はかな','煌め':'きらめ','囁':'ささや','呟':'つぶや','佇':'たたず','滲':'にじ','掠':'かす','漂':'ただよ','微睡':'まどろ','疼':'うず','轟':'とどろ','紡':'つむ','穿':'うが','零れ':'こぼれ','翳り':'かげり','翳':'かげ','歪':'ゆが','澱':'おり','凪':'なぎ','鬱蒼':'うっそう','鬱積':'うっせき'
+  };
+  // Only annotate complete editorial entries; the reading of ambiguous
+  // isolated kanji is deliberately left to the artist.
+  ['仄暗','仄か','儚','煌め','囁','呟','佇','滲','掠','漂','微睡','疼','轟','紡','穿','零れ','翳','歪','澱','礫','舟首','精霊','白雪','水面','水底','水脈','野火','雪解','憧憬','蜻蛉','翅','翼'].forEach(function(w){delete POEM_RUBY[w];});
+  var RUBY_KEYS=Object.keys(POEM_RUBY).sort(function(a,b){return b.length-a.length;});
+  function rubySpans(line){
+    var spans=[],i=0;
+    while(i<line.length){
+      var word=RUBY_KEYS.find(function(w){return line.slice(i,i+w.length)===w;});
+      if(word){spans.push({start:i,end:i+word.length,reading:POEM_RUBY[word]});i+=word.length;}
+      else i++;
+    }
+    return spans;
+  }
+  var poemGeometryCache=new WeakMap();
+  function poemGeometry(ctx,s){
+    var U=ctx.canvas.height,W=ctx.canvas.width,cache=poemGeometryCache.get(s);
+    if(cache&&cache.U===U&&cache.W===W)return cache;
+    var p=s.poem,box=s.poemBox,scale=EXPORT_MODE?U/1080:1,
+      fs=Math.round(clamp(s.poemSize*U,10*scale,28*scale)),offsets=p.spacing?p.spacing.offsets:null;
+    var lh=fs*s.poemLineH,rfs=Math.max(6*scale,fs*.47),fontFamily='px "Inter","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
+    var font='300 '+fs+fontFamily,rfont='400 '+rfs+fontFamily,tracking=!p.vertical&&s.refinement?(fs*s.refinement.poemTracking).toFixed(2)+'px':'0px';
+    var pad=Math.max(2,fs*.25),lines=[];
+    ctx.save();ctx.font=font;if('letterSpacing' in ctx)ctx.letterSpacing=tracking;
+    p.lines.forEach(function(line,i){
+      var off=offsets?offsets[i]:i,spans=p.ja?rubySpans(line):[],x,y,rect,rubies=[],sx=1;
+      if(p.vertical){
+        x=box.x*U+box.w*U-lh-off*lh;y=box.y*U;
+        spans.forEach(function(r){rubies.push({reading:r.reading,x:x+fs*1.10,y:y+r.start*fs*1.05,length:(r.end-r.start)*fs*1.05});});
+        rect={x:x-pad,y:y-pad,w:fs*(spans.length?1.65:1.58)+pad*2,h:Math.max(fs,line.length*fs*1.05)+pad*2};
+      }else{
+        x=box.x*U;y=box.y*U+off*lh;
+        var natural=Math.max(1,ctx.measureText(line).width),limit=Math.max(10,W-x-W*.03);
+        sx=Math.min(1,limit/natural);
+        spans.forEach(function(r){
+          var left=ctx.measureText(line.slice(0,r.start)).width,right=ctx.measureText(line.slice(0,r.end)).width;
+          rubies.push({reading:r.reading,x:(left+right)/2,length:Math.max(1,right-left)});
+        });
+        var top=spans.length?rfs+fs*.17:0;
+        rect={x:x-pad,y:y-top-pad,w:natural*sx+pad*2,h:fs*1.25+top+pad*2};
+      }
+      lines.push({text:line,x:x,y:y,rect:rect,rubies:rubies,sx:sx});
+    });
+    ctx.restore();
+    cache={U:U,W:W,fs:fs,rfs:rfs,font:font,rfont:rfont,tracking:tracking,lines:lines};
+    poemGeometryCache.set(s,cache);return cache;
+  }
+  function drawPoem(ctx,s,U,bg,lineOpacity){
+    var p=s.poem,box=s.poemBox,g=poemGeometry(ctx,s),fs=g.fs;
     var pale=bg?localPale(bg,box.y+box.h/2):s.groundLight;
     var alpha=s.refinement?s.refinement.poemAlpha:.9,ink=pale?rgba('#20211F',alpha):rgba('#E8EEE8',alpha);
-    ctx.font = '300 ' + fs + 'px "Inter","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
-    ctx.fillStyle = ink; ctx.textBaseline = 'top';
-    ctx.save();
-    ctx.shadowColor = pale ? 'rgba(236,232,220,0.42)' : 'rgba(16,23,19,0.42)'; ctx.shadowBlur = fs * .23;
-    if(!p.vertical&&s.refinement&&'letterSpacing' in ctx)ctx.letterSpacing=(fs*s.refinement.poemTracking).toFixed(2)+'px';
-    var lh = fs * s.poemLineH;
-    if (p.vertical) { // columns from right to left
-      var x0 = box.x * U + box.w * U - lh;
-      p.lines.forEach(function (line, i) {
-        ctx.globalAlpha=lineOpacity?lineOpacity(i):1;if(ctx.globalAlpha<=0)return;
-        var x = x0 - (offsets?offsets[i]:i) * lh, y = box.y * U;
-        Array.from(line).forEach(function (ch, j) {
-          var dx = /[、。，．]/.test(ch) ? fs * 0.55 : 0, dy = /[、。，．]/.test(ch) ? -fs * 0.55 : 0;
-          if (/[ー―…〜（）「」『』]/.test(ch)) {
-            ctx.save(); ctx.translate(x + fs / 2, y + j * fs * 1.05 + fs / 2); ctx.rotate(Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, 0, 0); ctx.restore();
-          } else ctx.fillText(ch, x + dx, y + j * fs * 1.05 + dy);
+    ctx.save();ctx.font=g.font;ctx.fillStyle=ink;ctx.textBaseline='top';ctx.textAlign='left';
+    ctx.shadowColor=pale?'rgba(236,232,220,0.42)':'rgba(16,23,19,0.42)';ctx.shadowBlur=fs*.23;
+    if('letterSpacing' in ctx)ctx.letterSpacing=g.tracking;
+    g.lines.forEach(function(l,i){
+      ctx.globalAlpha=lineOpacity?lineOpacity(i):1;if(ctx.globalAlpha<=0)return;
+      if(p.vertical){
+        Array.from(l.text).forEach(function(ch,j){
+          var dx=/[、。，．]/.test(ch)?fs*.55:0,dy=/[、。，．]/.test(ch)?-fs*.55:0;
+          if(/[ー―…〜（）「」『』]/.test(ch)){
+            ctx.save();ctx.translate(l.x+fs/2,l.y+j*fs*1.05+fs/2);ctx.rotate(Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,0,0);ctx.restore();
+          }else ctx.fillText(ch,l.x+dx,l.y+j*fs*1.05+dy);
         });
-      });
-    } else {
-      ctx.textAlign = 'left';
-      p.lines.forEach(function (line, i) { ctx.globalAlpha=lineOpacity?lineOpacity(i):1;if(ctx.globalAlpha>0)ctx.fillText(line, box.x * U, box.y * U + (offsets?offsets[i]:i) * lh, Math.max(10, (s.W - box.x - 0.03) * U)); });
-    }
-    ctx.restore();ctx.shadowBlur = 0;
+        ctx.save();ctx.font=g.rfont;ctx.shadowBlur=fs*.10;if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+        l.rubies.forEach(function(r){
+          var chars=Array.from(r.reading),step=Math.min(g.rfs*1.02,r.length/chars.length),top=r.y+(r.length-step*chars.length)/2;
+          ctx.save();ctx.font='400 '+Math.min(g.rfs,step*.98)+'px "Noto Sans JP","Hiragino Sans",sans-serif';
+          chars.forEach(function(ch,j){ctx.fillText(ch,r.x,top+j*step);});ctx.restore();
+        });ctx.restore();
+      }else{
+        ctx.save();ctx.translate(l.x,l.y);ctx.scale(l.sx,1);ctx.fillText(l.text,0,0);
+        ctx.font=g.rfont;ctx.textAlign='center';ctx.shadowBlur=fs*.10;if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+        l.rubies.forEach(function(r){ctx.fillText(r.reading,r.x,-g.rfs-fs*.12,r.length);});
+        ctx.restore();
+      }
+    });
+    ctx.restore();
+  }
+  // If the composition cannot fit both poems, only intersecting old lines
+  // leave early; new intersecting lines wait until that space is clear.
+  function clearPoemCollisions(oldLines,newLines,alpha,k){
+    var oldHits=oldLines.map(function(a){return newLines.some(function(b){return overlapArea(a.rect,b.rect)>0;});});
+    var newHits=newLines.map(function(b){return oldLines.some(function(a){return overlapArea(a.rect,b.rect)>0;});});
+    var split=.22;
+    return {old:alpha.old.map(function(v,i){return oldHits[i]?v*Math.max(0,1-k/split):v;}),
+      incoming:alpha.incoming.map(function(v,i){if(!newHits[i])return v;var t=clamp((k-split)/.20,0,1);return v*t*t*(3-2*t);})};
   }
   // Poetry has its own temporal layer: the preceding text sheds lines at
   // different rates, while the new poem becomes legible much sooner.
@@ -2072,6 +2142,7 @@
     var bg=hironoPalette((environment||ENV).hirono),U=ctx.canvas.height;
     if(overlap>0&&elapsed<overlap){
       var alpha=poemEchoAlphas(previous,current,elapsed,overlap);
+      alpha=clearPoemCollisions(poemGeometry(ctx,previous).lines,poemGeometry(ctx,current).lines,alpha,clamp(elapsed/overlap,0,1));
       drawPoem(ctx,previous,U,bg,function(i){return alpha.old[i];});
       drawPoem(ctx,current,U,bg,function(i){return alpha.incoming[i];});
     }else if(overlap>0||kind==='cut'||k>=1){
@@ -2470,7 +2541,7 @@
   }
 
   // Exposed for testing and preservation (e.g. rendering a given state offline).
-  window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, poemOverlap:poemOverlap, poemEchoAlphas:poemEchoAlphas, paintPoetry:paintPoetry, library: LIB, exportPrepare:exportPrepare, exportEnvironment:exportEnvironment, newSeed:newSeed,
+  window.Worlding = { version: ALGORITHM_VERSION, generate: generate, render: render, poemOverlap:poemOverlap, poemEchoAlphas:poemEchoAlphas, rubySpans:rubySpans, clearPoemCollisions:clearPoemCollisions, paintPoetry:paintPoetry, library: LIB, exportPrepare:exportPrepare, exportEnvironment:exportEnvironment, newSeed:newSeed,
     poeticVocabulary:poeticVocabulary, poeticLastLine:poeticLastLine, poeticClimate:poeticClimate, poeticStyle:function(){return makePoeticStyle(LIB.poems,poeticVocabulary(LIB.poems));}, prepareCorpus:prepareCorpus, archiveCorpus:archiveCorpus, loadArchiveCorpus:loadArchiveCorpus, mergeRoyPoems:mergeRoyPoems,
     setEnvironmentForTest: function(e){ENV=validEnv(e);}, environmentForces:environmentForces, myogiSun:myogiSun, myogiField:myogiField, lunarPhase:lunarPhase, lunarField:lunarField, tideField:tideField, tideAt:tideAt, tideRows:tideRows, rareIndex:rareIndex, hironoPalette:hironoPalette, hironoAt:hironoAt,
     stateAt: function (i) { return stateAt(i); }, get seed() { return seed; }, get index() { return index; } };
