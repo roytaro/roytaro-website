@@ -95,7 +95,7 @@ html[lang="en"] .w-law-copy[lang="ja"], html[lang="ja"] .w-law-copy[lang="en"] {
 .w-swipe-hint { display: none; }
 @media (pointer: coarse) { .w-swipe-hint { display: block; margin: .5rem 0 0; } }
 
-/* Permanent attribution above the controls, including when the controls wrap or fade. */
+/* Attribution above the controls in normal viewing mode, including when controls wrap or fade. */
 .w-footer {
   position: absolute;
   z-index: 3;
@@ -167,3 +167,11 @@ html[lang="en"] .w-footer .w-controls a {
 }
 
 html:not([lang="zh-Hant"]) .w-law-copy[lang="zh-Hant"],html[lang="zh-Hant"] .w-law-copy:not([lang="zh-Hant"]){display:none}html[lang="zh-Hant"] body{line-height:1.85}#w-lang-zh,#w-lang-en{font-size:.85rem;padding:.35rem .3rem}#w-lang-zh[hidden],#w-lang-en[hidden]{display:none!important}
+
+/* Desktop presentation mode: attribution returns on leaving fullscreen.
+   Keep the existing mobile attribution and all toolbar behaviour. */
+@media (hover: hover) and (pointer: fine) {
+  .w-stage:fullscreen .w-signature { display: none; }
+  .w-stage:-webkit-full-screen .w-signature { display: none; }
+  .w-stage.expanded .w-signature { display: none; }
+}
